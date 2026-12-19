@@ -63,7 +63,7 @@ public class ReservationTools {
             Do not invent recommendation reasons.
             """)
     public RoomSearchToolResponse findAvailableRooms(RoomSearchRequest request) {
-        String conversationId = resolveConversationId(request.getConversationId());
+        String conversationId = resolveConversationId();
         request.setConversationId(conversationId);
         Long userId = resolveUserId();
 
@@ -118,7 +118,7 @@ public class ReservationTools {
           After this tool is called, ask the user for explicit confirmation.
           """)
     public PendingMeetingReservation prepareMeetingReservation(PendingMeetingReservation pendingMeetingReservation) {
-        String conversationId = resolveConversationId(pendingMeetingReservation.getConversationId());
+        String conversationId = resolveConversationId();
         pendingMeetingReservation.setConversationId(conversationId);
 
         pendingMeetingReservationStore.save(pendingMeetingReservation);
@@ -140,7 +140,7 @@ public class ReservationTools {
           Requires the internal conversationId for the current conversation.
           """)
     public ConfirmMeetingReservationResponse confirmMeetingReservation(String conversationId) {
-        String resolvedConversationId = resolveConversationId(conversationId);
+        String resolvedConversationId = resolveConversationId();
         Long userId = resolveUserId();
 
         try {
@@ -234,8 +234,8 @@ public class ReservationTools {
         );
     }
 
-    private String resolveConversationId(String conversationId) {
-        return conversationId != null ? conversationId : aiConversationContext.getConversationId().orElse(null);
+    private String resolveConversationId() {
+        return aiConversationContext.getConversationId().orElseThrow();
     }
 
     private Long resolveUserId() {

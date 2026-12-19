@@ -1,6 +1,7 @@
 package com.university.room.reservation.ai.memory;
 
-import com.university.room.reservation.ai.context.AiConversationContext;
+import com.university.room.reservation.constants.MessageProperties;
+import com.university.room.reservation.exception.ResourceNotFoundException;
 import com.university.room.reservation.model.AiConversation;
 import com.university.room.reservation.model.AiConversationHistoryMessage;
 import com.university.room.reservation.repository.AiConversationHistoryMessageRepository;
@@ -20,7 +21,6 @@ public class JpaConversationHistoryService {
 
     private final AiConversationRepository conversationRepository;
     private final AiConversationHistoryMessageRepository historyRepository;
-    private final AiConversationContext conversationContext;
     private final AiMessageMapper messageMapper;
 
     @Transactional
@@ -29,7 +29,8 @@ public class JpaConversationHistoryService {
             return;
         }
 
-        AiConversation conversation = getOrCreateConversation(conversationId);
+        AiConversation conversation = conversationRepository.findByConversationId(conversationId)
+                .orElseThrow(() -> new ResourceNotFoundException(MessageProperties.AI_CONVERSATION_NOT_FOUND));
         long nextSequence = historyRepository
                 .findTopByConversationOrderBySequenceNumberDesc(conversation)
                 .map(message -> message.getSequenceNumber() + 1)
@@ -53,13 +54,4 @@ public class JpaConversationHistoryService {
         conversationRepository.save(conversation);
     }
 
-    private AiConversation getOrCreateConversation(String conversationId) {
-        return conversationRepository.findByConversationId(conversationId)
-                .orElseGet(() -> conversationRepository.save(AiConversation.builder()
-                        .conversationId(conversationId)
-                        .userId(conversationContext.getUserId().orElse(null))
-                        .createdAt(LocalDateTime.now())
-                        .updatedAt(LocalDateTime.now())
-                        .build()));
-    }
 }

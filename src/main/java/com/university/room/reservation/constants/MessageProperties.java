@@ -70,5 +70,7 @@ public class MessageProperties {
 
     public static final String AI_PENDING_MEETING_RESERVATION_NOT_FOUND = "ai.pending.meeting.reservation.not.found";
     public static final String AI_CONVERSATION_USER_NOT_FOUND = "ai.conversation.user.not.found";
+    public static final String AI_CONVERSATION_NOT_FOUND = "ai.conversation.not.found";
+    public static final String AI_CONVERSATION_ID_INVALID = "ai.conversation.id.invalid";
 
 }

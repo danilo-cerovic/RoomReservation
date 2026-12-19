@@ -1,6 +1,7 @@
 package com.university.room.reservation.ai.memory;
 
-import com.university.room.reservation.ai.context.AiConversationContext;
+import com.university.room.reservation.constants.MessageProperties;
+import com.university.room.reservation.exception.ResourceNotFoundException;
 import com.university.room.reservation.model.AiConversation;
 import com.university.room.reservation.model.AiConversationMessage;
 import com.university.room.reservation.repository.AiConversationMessageRepository;
@@ -23,7 +24,6 @@ public class JpaChatMemoryRepository implements ChatMemoryRepository {
 
     private final AiConversationRepository conversationRepository;
     private final AiConversationMessageRepository messageRepository;
-    private final AiConversationContext conversationContext;
     private final AiMessageMapper messageMapper;
 
     @Override
@@ -50,7 +50,8 @@ public class JpaChatMemoryRepository implements ChatMemoryRepository {
     @Override
     @Transactional
     public void saveAll( @NonNull String conversationId, List<Message> messages) {
-        AiConversation conversation = getOrCreateConversation(conversationId);
+        AiConversation conversation = conversationRepository.findByConversationId(conversationId)
+                .orElseThrow(() -> new ResourceNotFoundException(MessageProperties.AI_CONVERSATION_NOT_FOUND));
         messageRepository.deleteByConversation(conversation);
 
         List<AiConversationMessage> entities = new ArrayList<>();
@@ -80,16 +81,6 @@ public class JpaChatMemoryRepository implements ChatMemoryRepository {
                     messageRepository.deleteByConversation(conversation);
                     conversationRepository.delete(conversation);
                 });
-    }
-
-    private AiConversation getOrCreateConversation(String conversationId) {
-        return conversationRepository.findByConversationId(conversationId)
-                .orElseGet(() -> conversationRepository.save(AiConversation.builder()
-                        .conversationId(conversationId)
-                        .userId(conversationContext.getUserId().orElse(null))
-                        .createdAt(LocalDateTime.now())
-                        .updatedAt(LocalDateTime.now())
-                        .build()));
     }
 
     private Message toMessage(AiConversationMessage entity) {
