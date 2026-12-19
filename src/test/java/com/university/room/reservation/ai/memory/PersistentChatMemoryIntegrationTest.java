@@ -1,5 +1,6 @@
 package com.university.room.reservation.ai.memory;
 
+import com.university.room.reservation.MySqlTestConfiguration;
 import com.university.room.reservation.ai.context.AiConversationContext;
 import com.university.room.reservation.model.AiConversation;
 import com.university.room.reservation.repository.AiConversationHistoryMessageRepository;
@@ -14,13 +15,15 @@ import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 
 import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@SpringBootTest(properties = "spring.ai.openai.api-key=test")
+@Import(MySqlTestConfiguration.class)
 class PersistentChatMemoryIntegrationTest {
 
     @Autowired
