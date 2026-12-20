@@ -8,10 +8,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Objects;
@@ -83,6 +85,22 @@ public class RestExceptionHandler {
                 .debugMessage(ex.getMessage())
                 .build();
         return buildResponseEntity(apiError);
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Object> handleResponseStatus(ResponseStatusException ex) {
+        return buildResponseEntity(ApiError.builder()
+                .status(ex.getStatusCode().value())
+                .message(ex.getReason())
+                .build());
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Object> handleUnreadableRequest(HttpMessageNotReadableException ex) {
+        return buildResponseEntity(ApiError.builder()
+                .status(BAD_REQUEST.value())
+                .message("Invalid request body")
+                .build());
     }
 
     @ExceptionHandler(Exception.class)

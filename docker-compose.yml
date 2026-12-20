@@ -1,4 +1,18 @@
 services:
+  knowledge-db:
+    image: pgvector/pgvector:0.8.2-pg16
+    environment:
+      POSTGRES_DB: room_knowledge
+      POSTGRES_USER: ${KNOWLEDGE_DB_USER:-knowledge}
+      POSTGRES_PASSWORD: ${KNOWLEDGE_DB_PASSWORD:-knowledge}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - knowledge_data:/var/lib/postgresql/data
+      - ./docker/knowledge-init.sql:/docker-entrypoint-initdb.d/01-knowledge.sql:ro
+    networks:
+      - my-network
+
   my-db:
     image: mysql:8.0
     container_name: my-db
@@ -28,6 +42,15 @@ services:
       SPRING_DATASOURCE_URL: jdbc:mysql://my-db:3306/room_reservation
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: root
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      KNOWLEDGE_JDBC_URL: jdbc:postgresql://knowledge-db:5432/room_knowledge?connectTimeout=5
+      KNOWLEDGE_DB_USER: ${KNOWLEDGE_DB_USER:-knowledge}
+      KNOWLEDGE_DB_PASSWORD: ${KNOWLEDGE_DB_PASSWORD:-knowledge}
+    volumes:
+      - ./korisnicki-prirucnik.md:/app/korisnicki-prirucnik.md:ro
+      - ./kako-koristiti-ai-chat.md:/app/kako-koristiti-ai-chat.md:ro
+      - ./vodic-za-preporuke-sala.md:/app/vodic-za-preporuke-sala.md:ro
+      - ./resavanje-cestih-problema.md:/app/resavanje-cestih-problema.md:ro
     ports:
       - "8080:8080"
     depends_on:
@@ -42,4 +65,5 @@ networks:
 
 volumes:
   db_data:
+  knowledge_data:
 

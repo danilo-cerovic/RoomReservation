@@ -18,6 +18,10 @@ spring:
   ai:
     openai:
       api-key: ${OPENAI_API_KEY}
+      embedding:
+        options:
+          model: text-embedding-3-small
+          dimensions: 1536
       chat:
         options:
           model: gpt-4o-mini
@@ -37,6 +41,12 @@ springdoc:
     path: /swagger-ui.html
 
 app:
+  knowledge:
+    directory: ${KNOWLEDGE_DIRECTORY:.}
+    jdbc-url: ${KNOWLEDGE_JDBC_URL:jdbc:postgresql://127.0.0.1:5433/room_knowledge?connectTimeout=5}
+    username: ${KNOWLEDGE_DB_USER:knowledge}
+    password: ${KNOWLEDGE_DB_PASSWORD:knowledge}
+    top-k: ${KNOWLEDGE_TOP_K:4}
   jwt:
     secret: ${JWT_SECRET:room-reservation-demo-secret-key-change-me-please-32chars}
     expiration-ms: ${JWT_EXPIRATION_MS:86400000}

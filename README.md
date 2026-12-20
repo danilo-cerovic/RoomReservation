@@ -8,6 +8,31 @@ Alternatively, you can use Docker Compose to start both the application and the 
 
 To stop Docker containers, use ***docker compose down***.
 
+## Compare AI knowledge modes
+
+Start the local vector database with `docker compose up -d knowledge-db` and run the application with
+`OPENAI_API_KEY` set. PostgreSQL is available on `127.0.0.1:5433` in the `room_knowledge` database.
+The local username and password default to `knowledge`. MySQL continues to store reservations and chat history.
+
+Use an administrator token for the knowledge endpoints:
+
+1. Send `POST /api/ai/knowledge/import` without a body. It reads the four guide files in the project root and
+   embeds each level-two section. The response reports the number of chunks. Reimport after editing the guides
+   to replace the old chunks. If embedding or writing fails, the previous index is retained.
+2. Send `POST /api/ai/knowledge/search` with
+   `{"question":"Potvrdio sam sastanak u chatu. Da li je sada odobren?"}`. The response shows each matching
+   section, its text, and its similarity score.
+3. Send that question to `POST /api/ai/chat` using `knowledgeMode` values `NONE`, `FULL_CONTEXT`, and `RAG`.
+   Give each attempt a new `conversationId`. If the field is omitted, the mode is `NONE`.
+   `FULL_CONTEXT` loads all guide sections. `RAG` loads the top four matching sections by default
+   (configurable with `KNOWLEDGE_TOP_K`).
+
+To inspect what was stored:
+
+```powershell
+docker compose exec knowledge-db psql -U knowledge -d room_knowledge -c "SELECT source_file, section_number, heading, content, vector_dims(embedding) AS dimensions FROM knowledge_chunk ORDER BY source_file, section_number;"
+```
+
 ## Test authentication data
 
 The initial database seed includes demo users for local testing only. Their passwords are stored as BCrypt hashes in the seed data.

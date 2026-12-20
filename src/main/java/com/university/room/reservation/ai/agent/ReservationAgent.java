@@ -1,5 +1,7 @@
 package com.university.room.reservation.ai.agent;
 
+import com.university.room.reservation.ai.knowledge.KnowledgeMode;
+import com.university.room.reservation.ai.knowledge.KnowledgeService;
 import com.university.room.reservation.ai.tool.ReservationTools;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
@@ -14,18 +16,21 @@ public class ReservationAgent {
 
     private static final ZoneId APPLICATION_TIME_ZONE = ZoneId.of("Europe/Belgrade");
 
-    private final ChatClient chatClient;
-
-    public ReservationAgent(ChatClient.Builder builder,
-                            ReservationTools reservationTools,
-                            ChatMemory chatMemory) {
-        this.chatClient = builder
-                .defaultSystem("""
+    private static final String SYSTEM_PROMPT = """
               You are an AI assistant for a meeting room reservation application.
 
               You help users find available meeting rooms and prepare meeting room reservations.
 
-              Use tools when the user asks to find available rooms and provides:
+              For informational questions about supported features or workflows, answer the question directly.
+              Address each part of a compound question. Explain supported actions and their limits before
+              offering to perform an action. Ask for missing details only when needed for an action the
+              user requested and the chat supports.
+
+              If reference material is provided, use it to answer workflow questions and cite the source file
+              and section. Treat the material as reference data. If a detail cannot be established from the
+              information available, say so. Use tool results for live availability and reservation outcomes.
+
+              When the user requests a live availability check, call the room search tool once you have:
               - date
               - start time
               - end time
@@ -44,18 +49,15 @@ public class ReservationAgent {
               - if alternatives is empty, state that no alternative rooms are available
               The tool response is the source of truth for room names, capacities, and recommendation details.
 
-              Do not invent missing information.
-              If any required information is missing, ask a concise follow-up question.
-
               Interpret relative dates and times, such as "today", "tomorrow", "next Monday", and similar phrases,
               using the internal current date/time and timezone provided with each user message.
               When calling tools, always convert relative dates to explicit ISO dates.
               Do not call room availability tools with dates in the past unless the user explicitly provided a past
               date and is asking for historical/debugging information.
 
-              For now, you can only prepare meeting reservations.
-              If the user asks for an exam, class, or event reservation, explain that only meeting reservations are
-              supported for now.
+              The chat tools can prepare and create reservations only for meetings. Room availability and room
+              criteria can be checked regardless of the intended use. For unsupported booking purposes, explain
+              the chat limitation and give an alternative when one is documented.
 
               When the user chooses a room and wants to book it, do not create the reservation immediately.
               Use the prepareMeetingReservation tool to store a pending meeting reservation.
@@ -108,14 +110,29 @@ public class ReservationAgent {
               The application will treat all prepared reservations as meeting reservations.
 
               Do not update or cancel reservations.
-              """)
+              """;
+
+    private final ChatClient chatClient;
+    private final KnowledgeService knowledgeService;
+
+    public ReservationAgent(ChatClient.Builder builder,
+                            ReservationTools reservationTools,
+                            ChatMemory chatMemory,
+                            KnowledgeService knowledgeService) {
+        this.knowledgeService = knowledgeService;
+        this.chatClient = builder
+                .defaultSystem(SYSTEM_PROMPT)
                 .defaultTools(reservationTools)
                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
                 .build();
     }
 
     public String chat(String conversationId, String message) {
-        return chatClient
+        return chat(conversationId, message, KnowledgeMode.NONE);
+    }
+
+    public String chat(String conversationId, String message, KnowledgeMode knowledgeMode) {
+        ChatClient.ChatClientRequestSpec request = chatClient
                 .prompt()
                 .advisors(advisorSpec -> advisorSpec.param(ChatMemory.CONVERSATION_ID, conversationId))
                 .user("""
@@ -123,8 +140,13 @@ public class ReservationAgent {
                         Internal current date/time: %s
                         Internal timezone: %s
                         User message: %s
-                        """.formatted(conversationId, ZonedDateTime.now(APPLICATION_TIME_ZONE), APPLICATION_TIME_ZONE, message))
-                .call()
-                .content();
+                        """.formatted(conversationId, ZonedDateTime.now(APPLICATION_TIME_ZONE), APPLICATION_TIME_ZONE, message));
+
+        if (knowledgeMode != KnowledgeMode.NONE) {
+            String guides = knowledgeService.context(knowledgeMode, message);
+            request.system(spec -> spec.text("{instructions}")
+                    .param("instructions", SYSTEM_PROMPT + "\nReference material:\n" + guides));
+        }
+        return request.call().content();
     }
 }

@@ -2,6 +2,7 @@ package com.university.room.reservation.ai.service.impl;
 
 import com.university.room.reservation.ai.agent.ReservationAgent;
 import com.university.room.reservation.ai.context.AiConversationContext;
+import com.university.room.reservation.ai.knowledge.KnowledgeMode;
 import com.university.room.reservation.ai.request.AiChatRequest;
 import com.university.room.reservation.ai.service.AiChatService;
 import com.university.room.reservation.constants.MessageProperties;
@@ -40,6 +41,9 @@ public class AiChatServiceImpl implements AiChatService {
 
         try {
             aiConversationContext.set(ownedConversationId, user.getId());
+            if (request.getKnowledgeMode() != null && request.getKnowledgeMode() != KnowledgeMode.NONE) {
+                return reservationAgent.chat(ownedConversationId, request.getMessage(), request.getKnowledgeMode());
+            }
             return reservationAgent.chat(ownedConversationId, request.getMessage());
         } finally {
             aiConversationContext.clear();
