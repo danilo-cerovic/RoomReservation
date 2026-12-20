@@ -1,6 +1,7 @@
 package com.university.room.reservation.ai.controller;
 
 import com.university.room.reservation.ai.dto.AiEvalRunResponse;
+import com.university.room.reservation.ai.knowledge.KnowledgeEvalService;
 import com.university.room.reservation.ai.service.AiEvalService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
@@ -14,6 +15,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class AiEvalController {
 
     private final AiEvalService aiEvalService;
+    private final KnowledgeEvalService knowledgeEvalService;
+
+    @PostMapping("/knowledge")
+    public KnowledgeEvalService.EvalReport runKnowledgeEvals() {
+        return knowledgeEvalService.run();
+    }
 
     @PostMapping("/basic")
     public AiEvalRunResponse runBasicEvals(Authentication authentication) {

@@ -59,10 +59,10 @@ class KnowledgeIndexIntegrationTest {
 
             assertThatThrownBy(() -> index.replaceAll(List.of(obsolete), List.of(new float[]{1})))
                     .isInstanceOf(DataAccessException.class);
-            assertThat(service.context(KnowledgeMode.RAG, question, "rag-test")).contains("Potvrda i odobrenje");
-            assertThat(service.context(KnowledgeMode.FULL_CONTEXT, question, "full-context-test"))
+            assertThat(service.context(KnowledgeMode.RAG, question, "rag-test").text()).contains("Potvrda i odobrenje");
+            assertThat(service.context(KnowledgeMode.FULL_CONTEXT, question, "full-context-test").text())
                     .contains("Potvrda i odobrenje", "Kada prethodne rezervacije utiču na izbor");
-            assertThat(service.context(KnowledgeMode.NONE, question, "no-context-test")).isEmpty();
+            assertThat(service.context(KnowledgeMode.NONE, question, "no-context-test").text()).isEmpty();
         }
     }
 

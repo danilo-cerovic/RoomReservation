@@ -27,6 +27,13 @@ Use an administrator token for the knowledge endpoints:
    `FULL_CONTEXT` loads all guide sections. `RAG` loads the top four matching sections by default
    (configurable with `KNOWLEDGE_TOP_K`).
 
+To compare both knowledge modes over five fixed questions, send `POST /api/ai/evals/knowledge` with
+an administrator token and no request body. This runs both modes with fresh prompts and booking tools
+disabled. The JSON report includes the expected answer, sources in context, missing expected sources,
+chat and embedding usage, elapsed time, and the difference in chat input tokens. A positive
+`chatInputTokensSaved` means RAG used fewer chat input tokens. Answer correctness is reviewed manually.
+The endpoint uses live OpenAI calls. Save the JSON response if you want to compare runs over time.
+
 To inspect what was stored:
 
 ```powershell

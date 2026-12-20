@@ -52,6 +52,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/login").permitAll()
                         .requestMatchers("/api/ai/chat").authenticated()
                         .requestMatchers("/api/ai/knowledge/**").hasRole("ADMIN")
+                        .requestMatchers("/api/ai/evals/knowledge").hasRole("ADMIN")
                         .requestMatchers("/api/ai/evals/**").authenticated()
                         .anyRequest().permitAll())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)

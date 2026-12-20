@@ -1,5 +1,6 @@
 package com.university.room.reservation.ai.agent;
 
+import com.university.room.reservation.ai.dto.AiTokenUsage;
 import com.university.room.reservation.ai.knowledge.KnowledgeMode;
 import com.university.room.reservation.ai.knowledge.KnowledgeService;
 import com.university.room.reservation.ai.tool.ReservationTools;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.List;
 
 @Service
 @Slf4j
@@ -124,6 +126,7 @@ public class ReservationAgent {
               """;
 
     private final ChatClient chatClient;
+    private final ChatClient evaluationClient;
     private final KnowledgeService knowledgeService;
 
     public ReservationAgent(ChatClient.Builder builder,
@@ -131,6 +134,7 @@ public class ReservationAgent {
                             ChatMemory chatMemory,
                             KnowledgeService knowledgeService) {
         this.knowledgeService = knowledgeService;
+        this.evaluationClient = builder.clone().defaultSystem(SYSTEM_PROMPT).build();
         this.chatClient = builder
                 .defaultSystem(SYSTEM_PROMPT)
                 .defaultTools(reservationTools)
@@ -143,31 +147,41 @@ public class ReservationAgent {
     }
 
     public String chat(String conversationId, String message, KnowledgeMode knowledgeMode) {
-        ChatClient.ChatClientRequestSpec request = chatClient
-                .prompt()
-                .advisors(advisorSpec -> advisorSpec.param(ChatMemory.CONVERSATION_ID, conversationId))
-                .user("""
+        ChatClient.ChatClientRequestSpec request = chatClient.prompt()
+                .advisors(advisorSpec -> advisorSpec.param(ChatMemory.CONVERSATION_ID, conversationId));
+        return respond(request, conversationId, message, knowledgeMode).answer();
+    }
+
+    public KnowledgeAnswer evaluateKnowledge(String conversationId, String message, KnowledgeMode knowledgeMode) {
+        return respond(evaluationClient.prompt(), conversationId, message, knowledgeMode);
+    }
+
+    private KnowledgeAnswer respond(ChatClient.ChatClientRequestSpec request, String conversationId,
+                                    String message, KnowledgeMode knowledgeMode) {
+        request.user("""
                         Internal conversationId: %s
                         Internal current date/time: %s
                         Internal timezone: %s
                         User message: %s
                         """.formatted(conversationId, ZonedDateTime.now(APPLICATION_TIME_ZONE), APPLICATION_TIME_ZONE, message));
 
+        var context = knowledgeService.context(knowledgeMode, message, conversationId);
         if (knowledgeMode != KnowledgeMode.NONE) {
-            String guides = knowledgeService.context(knowledgeMode, message, conversationId);
             request.system(spec -> spec.text("{instructions}")
-                    .param("instructions", SYSTEM_PROMPT + "\nReference material:\n" + guides));
+                    .param("instructions", SYSTEM_PROMPT + "\nReference material:\n" + context.text()));
         }
         ChatResponse response = request.call().chatResponse();
-        if (response == null) {
-            return null;
-        }
-        var usage = response.getMetadata().getUsage();
+        var usage = response == null ? null : AiTokenUsage.from(response.getMetadata().getUsage());
         if (usage != null) {
             log.info("AI tokens operation=chat conversationId={} knowledgeMode={} inputTokens={} outputTokens={} totalTokens={}",
-                    conversationId, knowledgeMode, usage.getPromptTokens(), usage.getCompletionTokens(),
-                    usage.getTotalTokens());
+                    conversationId, knowledgeMode, usage.inputTokens(), usage.outputTokens(), usage.totalTokens());
         }
-        return response.getResult() == null ? null : response.getResult().getOutput().getText();
+        String answer = response == null || response.getResult() == null
+                ? null : response.getResult().getOutput().getText();
+        return new KnowledgeAnswer(answer, context.sources(), usage, context.embeddingUsage());
+    }
+
+    public record KnowledgeAnswer(String answer, List<String> sources,
+                                  AiTokenUsage chatUsage, AiTokenUsage embeddingUsage) {
     }
 }

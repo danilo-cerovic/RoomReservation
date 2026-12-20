@@ -1,5 +1,6 @@
 package com.university.room.reservation.ai.knowledge;
 
+import com.university.room.reservation.ai.dto.AiTokenUsage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.embedding.EmbeddingResponse;
@@ -46,10 +47,10 @@ public class KnowledgeService {
     }
 
     public List<KnowledgeMatch> search(String question) {
-        return search(question, null);
+        return search(question, null).matches();
     }
 
-    private List<KnowledgeMatch> search(String question, String conversationId) {
+    private SearchResult search(String question, String conversationId) {
         if (question == null || question.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A question is required for knowledge search");
         }
@@ -60,10 +61,10 @@ public class KnowledgeService {
         } catch (RuntimeException exception) {
             throw embeddingsUnavailable(exception);
         }
-        var usage = response.getMetadata().getUsage();
+        var usage = AiTokenUsage.from(response.getMetadata().getUsage());
         if (usage != null) {
             log.info("AI tokens operation=search-embedding conversationId={} inputTokens={} totalTokens={}",
-                    conversationId, usage.getPromptTokens(), usage.getTotalTokens());
+                    conversationId, usage.inputTokens(), usage.totalTokens());
         }
         float[] embedding = response.getResult().getOutput();
         List<KnowledgeMatch> matches;
@@ -74,21 +75,30 @@ public class KnowledgeService {
         }
         log.info("Retrieved knowledge sections: {}", matches.stream()
                 .map(match -> match.chunk().sourceLabel()).toList());
-        return matches;
+        return new SearchResult(matches, usage);
     }
 
-    public String context(KnowledgeMode mode, String question, String conversationId) {
+    public KnowledgeContext context(KnowledgeMode mode, String question, String conversationId) {
+        SearchResult searchResult = mode == KnowledgeMode.RAG ? search(question, conversationId) : null;
         List<KnowledgeChunk> chunks = switch (mode) {
             case NONE -> List.of();
             case FULL_CONTEXT -> documents.load();
-            case RAG -> search(question, conversationId).stream().map(KnowledgeMatch::chunk).toList();
+            case RAG -> searchResult.matches().stream().map(KnowledgeMatch::chunk).toList();
         };
         if (mode == KnowledgeMode.RAG && chunks.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Import the knowledge guides before using RAG");
         }
-        return chunks.stream()
+        String text = chunks.stream()
                 .map(chunk -> "Source: " + chunk.sourceLabel() + "\n" + chunk.content())
                 .collect(Collectors.joining("\n\n"));
+        List<String> sources = chunks.stream().map(KnowledgeChunk::sourceLabel).toList();
+        return new KnowledgeContext(text, sources, searchResult == null ? null : searchResult.usage());
+    }
+
+    public record KnowledgeContext(String text, List<String> sources, AiTokenUsage embeddingUsage) {
+    }
+
+    private record SearchResult(List<KnowledgeMatch> matches, AiTokenUsage usage) {
     }
 
     private ResponseStatusException embeddingsUnavailable(RuntimeException exception) {
