@@ -110,36 +110,36 @@ public class ReservationTools {
     }
 
     @Tool(description = """
-          Prepares a pending meeting room reservation after the user selected a room.
+          Prepares a meeting reservation draft after the user selected a room.
           This tool does not create the reservation in the database.
           Use it only after the user selected a specific room and the reservation details are known.
-          If a pending reservation already exists for the same conversationId, this tool replaces it.
-          Use it again when the user corrects pending reservation details before confirmation.
+          If a draft already exists for the same conversationId, this tool replaces it.
+          Use it again when the user corrects draft details before confirmation.
           After this tool is called, ask the user for explicit confirmation.
           """)
-    public PendingMeetingReservation prepareMeetingReservation(PendingMeetingReservation pendingMeetingReservation) {
+    public PendingMeetingReservation prepareMeetingDraft(PendingMeetingReservation draft) {
         String conversationId = resolveConversationId();
-        pendingMeetingReservation.setConversationId(conversationId);
+        draft.setConversationId(conversationId);
 
-        pendingMeetingReservationStore.save(pendingMeetingReservation);
+        pendingMeetingReservationStore.save(draft);
         logToolCall(
                 conversationId,
                 resolveUserId(),
-                "prepareMeetingReservation",
-                pendingMeetingReservation,
-                pendingMeetingReservation,
+                "prepareMeetingDraft",
+                draft,
+                draft,
                 true,
                 null
         );
-        return pendingMeetingReservation;
+        return draft;
     }
 
     @Tool(description = """
-          Confirms and creates a previously prepared pending meeting room reservation.
-          Use this tool only when the user explicitly confirms the pending reservation.
+          Creates a meeting room reservation from a previously prepared draft.
+          Use this tool only when the user explicitly confirms the draft.
           Requires the internal conversationId for the current conversation.
           """)
-    public ConfirmMeetingReservationResponse confirmMeetingReservation(String conversationId) {
+    public ConfirmMeetingReservationResponse confirmMeetingDraft(String conversationId) {
         String resolvedConversationId = resolveConversationId();
         Long userId = resolveUserId();
 
@@ -154,7 +154,7 @@ public class ReservationTools {
             logToolCall(
                     resolvedConversationId,
                     userId,
-                    "confirmMeetingReservation",
+                    "confirmMeetingDraft",
                     resolvedConversationId,
                     response,
                     response.isSuccess(),
@@ -163,7 +163,7 @@ public class ReservationTools {
 
             return response;
         } catch (RuntimeException e) {
-            logToolCall(resolvedConversationId, userId, "confirmMeetingReservation", resolvedConversationId, null, false, e.getMessage());
+            logToolCall(resolvedConversationId, userId, "confirmMeetingDraft", resolvedConversationId, null, false, e.getMessage());
             throw e;
         }
     }

@@ -37,8 +37,8 @@ public class AiEvalServiceImpl implements AiEvalService {
 
     private static final ZoneId APPLICATION_TIME_ZONE = ZoneId.of("Europe/Belgrade");
     private static final String FIND_AVAILABLE_ROOMS_TOOL = "findAvailableRooms";
-    private static final String PREPARE_MEETING_RESERVATION_TOOL = "prepareMeetingReservation";
-    private static final String CONFIRM_MEETING_RESERVATION_TOOL = "confirmMeetingReservation";
+    private static final String PREPARE_MEETING_RESERVATION_TOOL = "prepareMeetingDraft";
+    private static final String CONFIRM_MEETING_RESERVATION_TOOL = "confirmMeetingDraft";
 
     private final AiChatService aiChatService;
     private final AiToolCallLogRepository aiToolCallLogRepository;
@@ -520,7 +520,7 @@ public class AiEvalServiceImpl implements AiEvalService {
         }
 
         if (!jsonPathEquals(confirmLog.get().getToolOutput(), "success", true)) {
-            failures.add("Expected confirmMeetingReservation output success to be true.");
+            failures.add("Expected confirmMeetingDraft output success to be true.");
         }
 
         if (!jsonPathEquals(confirmLog.get().getToolOutput(), "reservation.meetingName", expectedMeetingName)) {

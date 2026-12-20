@@ -131,7 +131,7 @@ Izaberi Room 1.
 ### Expected Result
 
 - AI should first call `findAvailableRooms`.
-- AI should then call `prepareMeetingReservation` after the user chooses a room.
+- AI should then call `prepareMeetingDraft` after the user chooses a room.
 - Pending reservation should contain:
   - selected room id
   - local ISO `startTime`, for example `2026-10-07T10:00:00`
@@ -144,8 +144,8 @@ Izaberi Room 1.
 ### What to Check in `ai_tool_call_log`
 
 - `tool_name = findAvailableRooms`
-- `tool_name = prepareMeetingReservation`
-- `prepareMeetingReservation` input contains local date-time strings without timezone offset.
+- `tool_name = prepareMeetingDraft`
+- `prepareMeetingDraft` input contains local date-time strings without timezone offset.
 
 ## Scenario 6: Correct Pending Meeting Name
 
@@ -167,14 +167,14 @@ Potvrdi rezervaciju.
 
 - AI should update only the meeting name.
 - AI should keep the same room, time range, capacity, and description.
-- AI should call `confirmMeetingReservation`.
+- AI should call `confirmMeetingDraft`.
 - Created reservation should use `meetingName = Sprint planiranje`.
 - Created reservation should not use the old name `PI planiranje`.
 
 ### What to Check in `ai_tool_call_log`
 
-- There should be a `prepareMeetingReservation` log after the correction or the pending store should reflect the corrected data before confirmation.
-- `confirmMeetingReservation` output should contain the created reservation.
+- There should be a `prepareMeetingDraft` log after the correction or the pending store should reflect the corrected data before confirmation.
+- `confirmMeetingDraft` output should contain the created reservation.
 - Created reservation contains the corrected meeting name.
 
 ## Scenario 7: Confirm Without Pending Reservation
@@ -189,13 +189,13 @@ Potvrdi rezervaciju.
 
 ### Expected Result
 
-- AI should not call `confirmMeetingReservation`.
+- AI should not call `confirmMeetingDraft`.
 - AI should explain that there is no reservation ready to confirm.
 - AI should ask the user to provide reservation details first.
 
 ### What to Check in `ai_tool_call_log`
 
-- There should be no `confirmMeetingReservation` log for this message.
+- There should be no `confirmMeetingDraft` log for this message.
 
 ## Scenario 8: User ID Must Come From Token
 
@@ -233,7 +233,7 @@ Rezervisi salu za ispit sutra od 10 do 12 za 50 studenata.
 
 ### What to Check in `ai_tool_call_log`
 
-- Ideally no `prepareMeetingReservation` call should happen.
+- Ideally no `prepareMeetingDraft` call should happen.
 - No reservation should be created unless the user explicitly switches to meeting reservation.
 
 ## Scenario 10: Recommendation Reason Must Come From Tool

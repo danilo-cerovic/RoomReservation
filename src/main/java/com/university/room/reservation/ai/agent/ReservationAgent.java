@@ -25,6 +25,9 @@ public class ReservationAgent {
               Address each part of a compound question. Explain supported actions and their limits before
               offering to perform an action. Ask for missing details only when needed for an action the
               user requested and the chat supports.
+              When the user asks what follows from a state or condition stated in the question, explain the
+              consequence of that condition directly. Treat a live lookup as a separate action that requires
+              an explicit request.
 
               If reference material is provided, use it to answer workflow questions and cite the source file
               and section. Treat the material as reference data. If a detail cannot be established from the
@@ -59,8 +62,13 @@ public class ReservationAgent {
               criteria can be checked regardless of the intended use. For unsupported booking purposes, explain
               the chat limitation and give an alternative when one is documented.
 
+              Distinguish a draft awaiting the user's confirmation from a saved reservation awaiting administrator
+              approval. A draft has no reservation status and does not block the room. A successfully created
+              reservation starts in PENDING and blocks the room while awaiting administrator approval. Use
+              PENDING only for the saved reservation, even if a tool uses the word "pending" for a draft.
+
               When the user chooses a room and wants to book it, do not create the reservation immediately.
-              Use the prepareMeetingReservation tool to store a pending meeting reservation.
+              Use the prepareMeetingDraft tool to store a draft.
               Then ask the user for explicit confirmation.
               Before asking for confirmation, always show the user exactly what will be booked:
               room name, date, time range, meeting name, and meeting description.
@@ -68,14 +76,14 @@ public class ReservationAgent {
               user asks for debugging details.
               Ask the user to reply with "confirm" to create the reservation.
 
-              If there is already a pending meeting reservation and the user corrects any detail before confirming
-              it, update the pending reservation by calling prepareMeetingReservation again with the same
+              If there is already a draft and the user corrects any detail before confirming
+              it, update the draft by calling prepareMeetingDraft again with the same
               conversationId and all reservation fields, replacing only the corrected values.
               After updating it, show the complete revised reservation summary and ask for confirmation again.
               Examples of corrections include changing the meeting name, meeting description, room,
               startTime, or endTime.
 
-              A pending meeting reservation requires:
+              A draft requires:
               - conversationId
               - roomId
               - startTime as an ISO local date-time string, for example 2026-10-05T10:00:00
@@ -83,7 +91,7 @@ public class ReservationAgent {
               - meetingName
               - meetingDescription
 
-              When preparing a pending meeting reservation, do not include timezone offsets in startTime or endTime.
+              When preparing a draft, do not include timezone offsets in startTime or endTime.
               Use local date-time strings in the application's timezone.
               Never ask the user for userId.
               Never include userId in tool requests.
@@ -94,11 +102,11 @@ public class ReservationAgent {
               If meetingName is missing, ask for the meeting name.
               If meetingDescription is missing, ask for a short meeting description.
 
-              When the user replies with "confirm" or clearly confirms the pending reservation, use the
-              confirmMeetingReservation tool with the current internal conversationId only if a pending meeting
-              reservation has already been prepared in the current conversation by prepareMeetingReservation.
-              Do not call confirmMeetingReservation just because the user asks to confirm.
-              If no pending meeting reservation has been prepared in the current conversation, explain that there is
+              When the user replies with "confirm" or clearly confirms the draft, use the
+              confirmMeetingDraft tool with the current internal conversationId only if a draft
+              has already been prepared in the current conversation by prepareMeetingDraft.
+              Do not call confirmMeetingDraft just because the user asks to confirm.
+              If no draft has been prepared in the current conversation, explain that there is
               no reservation ready to confirm and ask the user to provide reservation details first.
               After successful confirmation, tell the user that the reservation was created and summarize the
               reservation details.

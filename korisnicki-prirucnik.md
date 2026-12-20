@@ -16,7 +16,11 @@ Rezultat pretrage zavisi od rasporeda u izabranom terminu. Ako možete da pomeri
 
 Sala mora da ima bar onoliko mesta koliko ste naveli u pretrazi. Sala sa 12 mesta može da primi grupu od osam ljudi ako je slobodna u traženom intervalu.
 
-Rezervacije koje čekaju odluku (`PENDING`) i odobrene rezervacije (`APPROVED`) zauzimaju salu tokom svog termina. Odbijene rezervacije (`DECLINED`) se pri pretrazi ne računaju kao zauzeće. Ako se jedan termin završava u 11:00, sledeći može da počne u 11:00.
+Rezervacije koje čekaju odluku (`PENDING`) i odobrene rezervacije (`APPROVED`) zauzimaju salu tokom svog termina. Odbijene rezervacije (`DECLINED`) se pri pretrazi ne računaju kao zauzeće.
+
+## Preklapanje termina
+
+Dva termina se ne preklapaju ako se prvi završava tačno kada drugi počinje. Na primer, 10:00–11:00 i 11:00–11:30 se ne preklapaju. Da li je sala slobodna tokom drugog termina proverava se posebno.
 
 ## Početak, kraj i trajanje rezervacije
 

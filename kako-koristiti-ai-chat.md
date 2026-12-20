@@ -34,7 +34,7 @@ Pročitajte novi pregled pre nego što potvrdite. Ovaj korak služi za promene p
 
 Kada pregled prikazuje ono što želite, pošaljite „Potvrdi rezervaciju“. Posle uspešnog upisa asistent saopštava da je rezervacija kreirana i prikazuje njene detalje.
 
-Status novoformirane rezervacije je `PENDING`. Potvrda u chatu je saglasnost korisnika da se zahtev upiše. Administrativno odobrenje predstavlja status `APPROVED`.
+Pripremljeni predlog koji još čeka vašu potvrdu ne zauzima salu. Kad potvrdite predlog i rezervacija se uspešno upiše, ona dobija status `PENDING` i čeka odluku administratora. Od trenutka upisa drugi korisnici ne vide salu kao slobodnu za isti termin, čak i dok rezervacija čeka odobrenje. Administrativno odobrenje predstavlja status `APPROVED`.
 
 ## Nastavak postojećeg razgovora
 
