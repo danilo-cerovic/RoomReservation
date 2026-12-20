@@ -32,6 +32,6 @@ Dok rezervacija čeka odluku, taj vremenski interval se računa kao zauzet pri p
 
 ## Potrebna vam je rezervacija ispita, nastave ili događaja
 
-AI chat može da proveri koja je sala slobodna prema kriterijumima kao što su tip sale i broj računara. Kada izaberete salu za ispit, pošaljite zahtev na `POST /api/reservations` sa `"reservationPurpose": "EXAM"`. U zahtevu navedite salu, termin, predmet, semestar i tip ispita.
+**AI chat može da kreira samo rezervacije sastanaka.** Za ispit, nastavu ili događaj može da proveri koje su sale slobodne prema kriterijumima kao što su kapacitet, tip sale i broj računara. Te rezervacije kreiraju se preko `POST /api/reservations`.
 
-Na primer, za ispit na računarima prvo možete pitati koja sala ima dovoljno mesta i računara, pa zatim uneti predmet, semestar i tip ispita pri kreiranju rezervacije.
+Za ispit na računarima možete u chatu da tražite salu sa najmanje onoliko mesta i računara koliko ima studenata. Kada izaberete salu, u zahtevu za rezervaciju navedite `"reservationPurpose": "EXAM"`, salu, termin, predmet, semestar i tip ispita.

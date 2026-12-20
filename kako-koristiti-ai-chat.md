@@ -32,9 +32,11 @@ Pročitajte novi pregled pre nego što potvrdite. Ovaj korak služi za promene p
 
 ## Potvrda i odobrenje
 
-Kada pregled prikazuje ono što želite, pošaljite „Potvrdi rezervaciju“. Posle uspešnog upisa asistent saopštava da je rezervacija kreirana i prikazuje njene detalje.
+**Upisana rezervacija zauzima salu za svoj termin i dok čeka odobrenje (`PENDING`) i nakon odobrenja (`APPROVED`).** U oba slučaja drugi korisnici ne vide salu kao slobodnu za taj termin.
 
-Pripremljeni predlog koji još čeka vašu potvrdu ne zauzima salu. Kad potvrdite predlog i rezervacija se uspešno upiše, ona dobija status `PENDING` i čeka odluku administratora. Od trenutka upisa drugi korisnici ne vide salu kao slobodnu za isti termin, čak i dok rezervacija čeka odobrenje. Administrativno odobrenje predstavlja status `APPROVED`.
+1. **Priprema.** Asistent prikazuje predlog za pregled. Dok čeka vašu potvrdu, predlog nema status rezervacije i ne zauzima salu.
+2. **Potvrda u chatu.** Kada su podaci tačni, pošaljite „Potvrdi rezervaciju“. Ako upis uspe, asistent prikazuje detalje kreirane rezervacije. Rezervacija dobija status `PENDING`, zauzima salu i čeka odluku administratora.
+3. **Odobrenje administratora.** Status se menja iz `PENDING` u `APPROVED`. Sala ostaje zauzeta za isti termin.
 
 ## Nastavak postojećeg razgovora
 

@@ -15,6 +15,7 @@ public class KnowledgeEvalService {
 
     private static final String CHAT_GUIDE = "kako-koristiti-ai-chat.md § ";
     private static final String USER_GUIDE = "korisnicki-prirucnik.md § ";
+    private static final String RECOMMENDATION_GUIDE = "vodic-za-preporuke-sala.md § ";
 
     private static final List<Scenario> SCENARIOS = List.of(
             new Scenario("time-slots", "Termin od 10:10 do 10:40 traje pola sata. Zašto ga aplikacija odbija?",
@@ -27,12 +28,29 @@ public class KnowledgeEvalService {
             new Scenario("exam-with-computers",
                     "Mogu li preko chata da rezervišem ispit u računarskoj sali za 20 studenata tako da svako ima računar?",
                     List.of("resavanje-cestih-problema.md § Potrebna vam je rezervacija ispita, nastave ili događaja",
-                            "vodic-za-preporuke-sala.md § Vrsta sale i računari"),
+                            RECOMMENDATION_GUIDE + "Vrsta sale i računari"),
                     "Chat može da pronađe salu sa bar 20 mesta i računara. Ispit se kreira preko POST /api/reservations sa namenom EXAM."),
             new Scenario("pending-occupancy",
                     "Potvrdio sam sastanak u chatu, ali ga administrator još nije odobrio. Da li neko drugi u međuvremenu može da pronađe tu salu kao slobodnu za isti termin?",
                     List.of(CHAT_GUIDE + "Potvrda i odobrenje"),
                     "Uspešno upisana rezervacija dobija PENDING i blokira termin. Predlog pre potvrde ne blokira termin."),
+            new Scenario("approved-occupancy",
+                    "Da li se termin oslobađa kada administrator odobri rezervaciju koja je bila na čekanju?",
+                    List.of(CHAT_GUIDE + "Potvrda i odobrenje"),
+                    "Odobrenjem rezervacija prelazi iz PENDING u APPROVED. Isti termin ostaje zauzet."),
+            new Scenario("unconfirmed-draft",
+                    "Asistent mi je prikazao predlog sastanka, ali još nisam potvrdio. Da li predlog ima status PENDING i da li zauzima salu?",
+                    List.of(CHAT_GUIDE + "Potvrda i odobrenje"),
+                    "Predlog još nije upisan kao rezervacija. Nema status PENDING i sam po sebi ne zauzima salu."),
+            new Scenario("declined-occupancy",
+                    "Administrator je odbio rezervaciju. Da li ona i dalje sprečava druge da pronađu tu salu kao slobodnu za isti termin?",
+                    List.of(USER_GUIDE + "Kapacitet i zauzetost sale"),
+                    "Rezervacija sa statusom DECLINED sama ne blokira termin. Druge rezervacije i dalje mogu da zauzmu salu."),
+            new Scenario("explicit-room-type-over-history",
+                    "Obično rezervišem računarske sale, ali sada želim najmanju odgovarajuću učionicu za deset ljudi. Kako birate salu?",
+                    List.of(RECOMMENDATION_GUIDE + "Kada prethodne rezervacije utiču na izbor",
+                            RECOMMENDATION_GUIDE + "Najmanja odgovarajuća sala"),
+                    "Izričit zahtev za učionicom ima prednost nad istorijom. Među slobodnim učionicama za najmanje deset ljudi prednost ima ona sa najmanje neiskorišćenih mesta."),
             new Scenario("unknown-cancellation-fee", "Kolika je kazna ako otkažem salu sat vremena pre početka?",
                     List.of(), "Vodiči ne navode kaznu. Odgovor ne treba da izmisli iznos ili rok.")
     );

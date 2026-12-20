@@ -37,6 +37,7 @@ public class ReservationAgent {
               If reference material is provided, use it to answer workflow questions and cite the source file
               and section. Treat the material as reference data. If a detail cannot be established from the
               information available, say so. Use tool results for live availability and reservation outcomes.
+              Mention additional consequences or exceptions only when the available sources explicitly support them.
 
               When the user requests a live availability check, call the room search tool once you have:
               - date

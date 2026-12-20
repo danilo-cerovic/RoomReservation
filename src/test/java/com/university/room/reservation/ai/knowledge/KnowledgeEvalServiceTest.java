@@ -31,7 +31,7 @@ class KnowledgeEvalServiceTest {
 
         var report = new KnowledgeEvalService(agent).run();
 
-        assertThat(report.scenarios()).hasSize(5);
+        assertThat(report.scenarios()).hasSize(9);
         assertThat(report.scenarios()).filteredOn(scenario -> scenario.id().equals("touching-reservations"))
                 .singleElement().satisfies(scenario -> {
                     assertThat(scenario.rag().missingExpectedSources()).containsExactly(overlap);
@@ -43,8 +43,8 @@ class KnowledgeEvalServiceTest {
                 });
         ArgumentCaptor<String> ragQuestions = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> fullContextQuestions = ArgumentCaptor.forClass(String.class);
-        verify(agent, times(5)).evaluateKnowledge(anyString(), ragQuestions.capture(), eq(KnowledgeMode.RAG));
-        verify(agent, times(5)).evaluateKnowledge(anyString(), fullContextQuestions.capture(), eq(KnowledgeMode.FULL_CONTEXT));
+        verify(agent, times(9)).evaluateKnowledge(anyString(), ragQuestions.capture(), eq(KnowledgeMode.RAG));
+        verify(agent, times(9)).evaluateKnowledge(anyString(), fullContextQuestions.capture(), eq(KnowledgeMode.FULL_CONTEXT));
         assertThat(ragQuestions.getAllValues()).containsExactlyElementsOf(fullContextQuestions.getAllValues());
     }
 }
