@@ -2,6 +2,8 @@ package com.university.room.reservation.ai.knowledge;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.embedding.EmbeddingModel;
+import org.springframework.ai.embedding.Embedding;
+import org.springframework.ai.embedding.EmbeddingResponse;
 import org.springframework.dao.DataAccessException;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
@@ -33,7 +35,8 @@ class KnowledgeIndexIntegrationTest {
             KnowledgeIndex index = new KnowledgeIndex(url, "knowledge", "knowledge");
             EmbeddingModel embeddings = mock(EmbeddingModel.class);
             String question = "Da li je rezervacija odobrena posle potvrde?";
-            when(embeddings.embed(question)).thenReturn(vector(0));
+            when(embeddings.embedForResponse(List.of(question)))
+                    .thenReturn(new EmbeddingResponse(List.of(new Embedding(vector(0), 0))));
             when(embeddings.embed(anyList())).thenAnswer(invocation -> {
                 List<String> sections = invocation.getArgument(0);
                 return sections.stream()
@@ -56,10 +59,10 @@ class KnowledgeIndexIntegrationTest {
 
             assertThatThrownBy(() -> index.replaceAll(List.of(obsolete), List.of(new float[]{1})))
                     .isInstanceOf(DataAccessException.class);
-            assertThat(service.context(KnowledgeMode.RAG, question)).contains("Potvrda i odobrenje");
-            assertThat(service.context(KnowledgeMode.FULL_CONTEXT, question))
+            assertThat(service.context(KnowledgeMode.RAG, question, "rag-test")).contains("Potvrda i odobrenje");
+            assertThat(service.context(KnowledgeMode.FULL_CONTEXT, question, "full-context-test"))
                     .contains("Potvrda i odobrenje", "Kada prethodne rezervacije utiču na izbor");
-            assertThat(service.context(KnowledgeMode.NONE, question)).isEmpty();
+            assertThat(service.context(KnowledgeMode.NONE, question, "no-context-test")).isEmpty();
         }
     }
 

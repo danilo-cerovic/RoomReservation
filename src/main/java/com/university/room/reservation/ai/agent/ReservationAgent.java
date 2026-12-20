@@ -3,15 +3,18 @@ package com.university.room.reservation.ai.agent;
 import com.university.room.reservation.ai.knowledge.KnowledgeMode;
 import com.university.room.reservation.ai.knowledge.KnowledgeService;
 import com.university.room.reservation.ai.tool.ReservationTools;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
+import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.stereotype.Service;
 
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 
 @Service
+@Slf4j
 public class ReservationAgent {
 
     private static final ZoneId APPLICATION_TIME_ZONE = ZoneId.of("Europe/Belgrade");
@@ -151,10 +154,20 @@ public class ReservationAgent {
                         """.formatted(conversationId, ZonedDateTime.now(APPLICATION_TIME_ZONE), APPLICATION_TIME_ZONE, message));
 
         if (knowledgeMode != KnowledgeMode.NONE) {
-            String guides = knowledgeService.context(knowledgeMode, message);
+            String guides = knowledgeService.context(knowledgeMode, message, conversationId);
             request.system(spec -> spec.text("{instructions}")
                     .param("instructions", SYSTEM_PROMPT + "\nReference material:\n" + guides));
         }
-        return request.call().content();
+        ChatResponse response = request.call().chatResponse();
+        if (response == null) {
+            return null;
+        }
+        var usage = response.getMetadata().getUsage();
+        if (usage != null) {
+            log.info("AI tokens operation=chat conversationId={} knowledgeMode={} inputTokens={} outputTokens={} totalTokens={}",
+                    conversationId, knowledgeMode, usage.getPromptTokens(), usage.getCompletionTokens(),
+                    usage.getTotalTokens());
+        }
+        return response.getResult() == null ? null : response.getResult().getOutput().getText();
     }
 }

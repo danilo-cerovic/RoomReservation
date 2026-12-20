@@ -2,6 +2,7 @@ package com.university.room.reservation.ai.knowledge;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.embedding.EmbeddingModel;
+import org.springframework.ai.embedding.EmbeddingResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
@@ -45,16 +46,26 @@ public class KnowledgeService {
     }
 
     public List<KnowledgeMatch> search(String question) {
+        return search(question, null);
+    }
+
+    private List<KnowledgeMatch> search(String question, String conversationId) {
         if (question == null || question.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A question is required for knowledge search");
         }
 
-        float[] embedding;
+        EmbeddingResponse response;
         try {
-            embedding = embeddingModel.embed(question);
+            response = embeddingModel.embedForResponse(List.of(question));
         } catch (RuntimeException exception) {
             throw embeddingsUnavailable(exception);
         }
+        var usage = response.getMetadata().getUsage();
+        if (usage != null) {
+            log.info("AI tokens operation=search-embedding conversationId={} inputTokens={} totalTokens={}",
+                    conversationId, usage.getPromptTokens(), usage.getTotalTokens());
+        }
+        float[] embedding = response.getResult().getOutput();
         List<KnowledgeMatch> matches;
         try {
             matches = index.search(embedding, topK);
@@ -66,11 +77,11 @@ public class KnowledgeService {
         return matches;
     }
 
-    public String context(KnowledgeMode mode, String question) {
+    public String context(KnowledgeMode mode, String question, String conversationId) {
         List<KnowledgeChunk> chunks = switch (mode) {
             case NONE -> List.of();
             case FULL_CONTEXT -> documents.load();
-            case RAG -> search(question).stream().map(KnowledgeMatch::chunk).toList();
+            case RAG -> search(question, conversationId).stream().map(KnowledgeMatch::chunk).toList();
         };
         if (mode == KnowledgeMode.RAG && chunks.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Import the knowledge guides before using RAG");
