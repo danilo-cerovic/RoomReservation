@@ -50,6 +50,7 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(request -> request
                         .requestMatchers("/api/auth/login").permitAll()
+                        .requestMatchers("/mcp/**").authenticated()
                         .requestMatchers("/api/ai/chat").authenticated()
                         .requestMatchers("/api/ai/knowledge/**").hasRole("ADMIN")
                         .requestMatchers("/api/ai/evals/knowledge").hasRole("ADMIN")

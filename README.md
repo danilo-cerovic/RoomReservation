@@ -40,6 +40,16 @@ To inspect what was stored:
 docker compose exec knowledge-db psql -U knowledge -d room_knowledge -c "SELECT source_file, section_number, heading, content, vector_dims(embedding) AS dimensions FROM knowledge_chunk ORDER BY source_file, section_number;"
 ```
 
+## Inspect room details over MCP
+
+After starting the application, sign in through `POST /api/auth/login` and keep the returned JWT.
+Run `npx @modelcontextprotocol/inspector`, then use the **SSE** transport and the URL
+`http://localhost:8080/mcp/sse`. Add the `Authorization` header with the value `Bearer <token>`.
+In **Tools**, list the available tools and call `getRoomDetails` with `{"roomId":4}`.
+The seeded computer room has 60 seats and 30 computers. A call with an unknown room ID returns a tool error.
+
+The MCP server uses the same room records as the REST API and exposes just this read-only tool.
+
 ## Test authentication data
 
 The initial database seed includes demo users for local testing only. Their passwords are stored as BCrypt hashes in the seed data.

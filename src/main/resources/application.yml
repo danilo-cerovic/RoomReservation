@@ -16,6 +16,15 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.MySQLDialect
   ai:
+    mcp:
+      server:
+        name: room-reservation
+        sse-endpoint: /mcp/sse
+        sse-message-endpoint: /mcp/message
+        capabilities:
+          resource: false
+          prompt: false
+          completion: false
     openai:
       api-key: ${OPENAI_API_KEY}
       embedding:
