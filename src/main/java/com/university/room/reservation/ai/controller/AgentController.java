@@ -1,5 +1,6 @@
 package com.university.room.reservation.ai.controller;
 
+import com.university.room.reservation.ai.dto.AiChatResponse;
 import com.university.room.reservation.ai.request.AiChatRequest;
 import com.university.room.reservation.ai.service.AiChatService;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +18,7 @@ public class AgentController {
     private final AiChatService aiChatService;
 
     @PostMapping("/chat")
-    public String chat(@RequestBody AiChatRequest request, Authentication authentication) {
+    public AiChatResponse chat(@RequestBody AiChatRequest request, Authentication authentication) {
         return aiChatService.chat(request, authentication.getName());
     }
 }

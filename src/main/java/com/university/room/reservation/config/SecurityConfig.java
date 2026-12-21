@@ -52,6 +52,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/login").permitAll()
                         .requestMatchers("/mcp/**").authenticated()
                         .requestMatchers("/api/ai/chat").authenticated()
+                        .requestMatchers("/api/ai/drafts/**").authenticated()
                         .requestMatchers("/api/ai/knowledge/**").hasRole("ADMIN")
                         .requestMatchers("/api/ai/evals/knowledge").hasRole("ADMIN")
                         .requestMatchers("/api/ai/evals/**").authenticated()

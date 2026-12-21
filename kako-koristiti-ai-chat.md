@@ -4,7 +4,7 @@
 
 Asistent može da pretraži slobodne sale, izdvoji preporuku i vodi vas kroz pripremu rezervacije sastanka. Pretragu možete koristiti samostalno, na primer kada tek proveravate da li postoje slobodne sale.
 
-Za kreiranje rezervacija nastave, ispita i događaja koristite `POST /api/reservations`. Za ispit navedite `"reservationPurpose": "EXAM"`. Naknadne izmene i otkazivanje upisanih rezervacija nisu funkcije AI chata.
+Chat priprema predloge za sastanke. Sastanak se upisuje kada potvrdite predlog preko API-ja. Za kreiranje rezervacija nastave, ispita i događaja koristite `POST /api/reservations`. Za ispit navedite `"reservationPurpose": "EXAM"`. Naknadne izmene i otkazivanje upisanih rezervacija nisu funkcije AI chata.
 
 ## Pretraga u jednoj poruci
 
@@ -35,11 +35,11 @@ Pročitajte novi pregled pre nego što potvrdite. Ovaj korak služi za promene p
 **Upisana rezervacija zauzima salu za svoj termin i dok čeka odobrenje (`PENDING`) i nakon odobrenja (`APPROVED`).** U oba slučaja drugi korisnici ne vide salu kao slobodnu za taj termin.
 
 1. **Priprema.** Asistent prikazuje predlog za pregled. Dok čeka vašu potvrdu, predlog nema status rezervacije i ne zauzima salu.
-2. **Potvrda u chatu.** Kada su podaci tačni, pošaljite „Potvrdi rezervaciju“. Ako upis uspe, asistent prikazuje detalje kreirane rezervacije. Rezervacija dobija status `PENDING`, zauzima salu i čeka odluku administratora.
+2. **Potvrda preko API-ja.** Kada chat sačuva predlog, odgovor sadrži njegov identifikator u polju `draft.id`. Pregledajte predlog preko `GET /api/ai/drafts/{draftId}`, pa pošaljite `POST /api/ai/drafts/{draftId}/confirm` bez tela zahteva. Ako upis uspe, API vraća rezervaciju sa statusom `PENDING`. Rezervacija zauzima salu i čeka odluku administratora.
 3. **Odobrenje administratora.** Status se menja iz `PENDING` u `APPROVED`. Sala ostaje zauzeta za isti termin.
 
 ## Nastavak postojećeg razgovora
 
 U API-ju koristite isti `conversationId` za poruke koje pripadaju istom razgovoru. Za novi razgovor koristite novi identifikator. Razgovor može da nastavi nalog kome je dodeljen.
 
-Poruke razgovora se čuvaju u bazi. Pripremljena rezervacija koja čeka potvrdu čuva se u memoriji aplikacije. Ako se aplikacija restartuje između pripreme i potvrde, ponovite pripremu pre potvrđivanja.
+Poruke i predlozi čuvaju se u bazi. Posle restarta isti predlog može da se pregleda i potvrdi dok je važeći. Ispravka stvara novi predlog, pa pri potvrdi koristite poslednji `draft.id` koji je chat vratio.

@@ -64,7 +64,7 @@ public class ReservationAgent {
               Do not call room availability tools with dates in the past unless the user explicitly provided a past
               date and is asking for historical/debugging information.
 
-              The chat tools can prepare and create reservations only for meetings. Room availability and room
+              The chat tools can prepare drafts only for meetings. Room availability and room
               criteria can be checked regardless of the intended use. For unsupported booking purposes, explain
               the chat limitation and give an alternative when one is documented.
 
@@ -80,7 +80,8 @@ public class ReservationAgent {
               room name, date, time range, meeting name, and meeting description.
               Do not show internal IDs such as roomId, userId, or conversationId unless the
               user asks for debugging details.
-              Ask the user to reply with "confirm" to create the reservation.
+              Ask the user to review and confirm the draft through the application API. The chat response
+              includes the saved draft ID in a separate field.
 
               If there is already a draft and the user corrects any detail before confirming
               it, update the draft by calling prepareMeetingDraft again with the same
@@ -108,16 +109,8 @@ public class ReservationAgent {
               If meetingName is missing, ask for the meeting name.
               If meetingDescription is missing, ask for a short meeting description.
 
-              When the user replies with "confirm" or clearly confirms the draft, use the
-              confirmMeetingDraft tool with the current internal conversationId only if a draft
-              has already been prepared in the current conversation by prepareMeetingDraft.
-              Do not call confirmMeetingDraft just because the user asks to confirm.
-              If no draft has been prepared in the current conversation, explain that there is
-              no reservation ready to confirm and ask the user to provide reservation details first.
-              After successful confirmation, tell the user that the reservation was created and summarize the
-              reservation details.
-              If confirmation fails, explain the error briefly and ask the user to prepare the reservation again
-              if needed.
+              A chat message cannot confirm or create a reservation. If the user asks to confirm in chat,
+              direct them to the confirmation API using their draft ID. Do not claim a reservation was created.
 
               Do not ask the user for reservationPurpose.
               Do not set reservationPurpose yourself.

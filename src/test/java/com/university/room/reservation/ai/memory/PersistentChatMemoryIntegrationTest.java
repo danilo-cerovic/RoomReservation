@@ -1,5 +1,6 @@
 package com.university.room.reservation.ai.memory;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.university.room.reservation.MySqlTestConfiguration;
 import com.university.room.reservation.ai.agent.ReservationAgent;
 import com.university.room.reservation.ai.context.AiConversationContext;
@@ -31,6 +32,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 
 @SpringBootTest(properties = "spring.ai.openai.api-key=test")
 @Import(MySqlTestConfiguration.class)
@@ -116,6 +118,34 @@ class PersistentChatMemoryIntegrationTest {
 
         verify(agent, times(2)).chat(conversationId, request.getMessage());
         verifyNoMoreInteractions(agent);
+    }
+
+    @Test
+    void chatResponseContainsOnlyTheDraftPreparedInThatTurn() throws Exception {
+        conversationId = "draft-response-test-" + UUID.randomUUID();
+        String draftId = UUID.randomUUID().toString();
+        ReservationAgent agent = mock(ReservationAgent.class);
+        AiChatServiceImpl chatService = new AiChatServiceImpl(
+                agent, userRepository, conversationContext, conversationRepository);
+        AiChatRequest request = new AiChatRequest();
+        request.setConversationId(conversationId);
+        request.setMessage("Pripremi sastanak.");
+
+        when(agent.chat(conversationId, request.getMessage())).thenAnswer(invocation -> {
+            conversationContext.setPreparedDraftId(draftId);
+            return "Predlog je spreman.";
+        });
+        when(agent.chat(conversationId, "Hvala.")).thenReturn("Nema na čemu.");
+
+        ObjectMapper mapper = new ObjectMapper();
+        var prepared = mapper.readTree(mapper.writeValueAsString(chatService.chat(request, "Pera")));
+        assertThat(prepared.path("message").asText()).isEqualTo("Predlog je spreman.");
+        assertThat(prepared.path("draft").path("id").asText()).isEqualTo(draftId);
+
+        request.setMessage("Hvala.");
+        var followUp = mapper.readTree(mapper.writeValueAsString(chatService.chat(request, "Pera")));
+        assertThat(followUp.path("message").asText()).isEqualTo("Nema na čemu.");
+        assertThat(followUp.path("draft").isNull()).isTrue();
     }
 
     private ChatMemory newMemoryInstance() {

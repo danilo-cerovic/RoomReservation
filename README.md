@@ -8,6 +8,18 @@ Alternatively, you can use Docker Compose to start both the application and the 
 
 To stop Docker containers, use ***docker compose down***.
 
+## Confirm a meeting draft in Postman
+
+Use the same authenticated chat conversation to search for a room, select it, and provide the meeting name
+and description. The chat response is JSON with `message` and `draft`. Read `draft.id` when a new
+draft was saved. A reply with no new draft has `"draft": null`.
+
+1. Send `GET /api/ai/drafts/{draftId}` with your Bearer token and review the room, times and meeting details.
+2. Send `POST /api/ai/drafts/{draftId}/confirm` with the same token and no body. A successful response contains
+   the created reservation in `PENDING` status.
+3. If you change draft details in chat, use the new draft ID. Confirming a superseded draft or an occupied
+   time returns HTTP 409. Repeating a successful confirmation returns the original result.
+
 ## Compare AI knowledge modes
 
 Start the local vector database with `docker compose up -d knowledge-db` and run the application with

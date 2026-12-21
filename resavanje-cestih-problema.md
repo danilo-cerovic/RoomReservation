@@ -20,18 +20,18 @@ Kada koristite izraz „sutra“ ili „sledeći ponedeljak“, pogledajte datum
 
 ## Asistent ne može da potvrdi rezervaciju
 
-Otvorite razgovor u kome ste izabrali salu i dobili pregled pripremljene rezervacije. Ako pregleda nema, prvo dovršite izbor sale i podatke o sastanku. Poruka „Potvrdi“ sama po sebi ne daje podatke na osnovu kojih bi rezervacija mogla da se kreira.
+Iz chat odgovora uzmite `draft.id` koji je vraćen kada je predlog pripremljen. Ako predloga nema, prvo dovršite izbor sale i podatke o sastanku. Pregledajte predlog preko `GET /api/ai/drafts/{draftId}`, pa pošaljite `POST /api/ai/drafts/{draftId}/confirm`.
 
-Ako je između pripreme i potvrde aplikacija restartovana, pripremljeni zahtev treba ponovo sastaviti. Ako se potvrda završi greškom, pročitajte poruku i ispravite podatke na koje se odnosi pre sledećeg pokušaja.
+Ako ste promenili detalje, koristite identifikator poslednjeg predloga. Ako se termin u međuvremenu zauzeo, izaberite drugi termin ili salu i pripremite novi predlog.
 
 ## Rezervacija je kreirana, ali ima status PENDING
 
-Status `PENDING` posle uspešne potvrde u chatu znači da je zahtev upisan i da čeka odluku. Trenutni status proverite preko detalja rezervacije. Status `APPROVED` predstavlja odobrenje, a `DECLINED` odbijanje.
+Status `PENDING` posle uspešne potvrde preko API-ja znači da je zahtev upisan i da čeka odluku. Trenutni status proverite preko detalja rezervacije. Status `APPROVED` predstavlja odobrenje, a `DECLINED` odbijanje.
 
 Dok rezervacija čeka odluku, taj vremenski interval se računa kao zauzet pri pretrazi iste sale.
 
 ## Potrebna vam je rezervacija ispita, nastave ili događaja
 
-**AI chat može da kreira samo rezervacije sastanaka.** Za ispit, nastavu ili događaj može da proveri koje su sale slobodne prema kriterijumima kao što su kapacitet, tip sale i broj računara. Te rezervacije kreiraju se preko `POST /api/reservations`.
+**AI chat priprema predloge samo za sastanke.** Za ispit, nastavu ili događaj može da proveri koje su sale slobodne prema kriterijumima kao što su kapacitet, tip sale i broj računara. Te rezervacije kreiraju se preko `POST /api/reservations`.
 
 Za ispit na računarima možete u chatu da tražite salu sa najmanje onoliko mesta i računara koliko ima studenata. Kada izaberete salu, u zahtevu za rezervaciju navedite `"reservationPurpose": "EXAM"`, salu, termin, predmet, semestar i tip ispita.

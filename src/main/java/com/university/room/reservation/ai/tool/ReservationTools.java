@@ -1,6 +1,6 @@
 package com.university.room.reservation.ai.tool;
 
-import com.university.room.reservation.ai.dto.ConfirmMeetingReservationResponse;
+import com.university.room.reservation.ai.dto.MeetingDraft;
 import com.university.room.reservation.ai.dto.PendingMeetingReservation;
 import com.university.room.reservation.ai.dto.RoomRecommendationResponse;
 import com.university.room.reservation.ai.dto.RoomRecommendationDecision;
@@ -8,16 +8,10 @@ import com.university.room.reservation.ai.dto.RoomSearchToolResponse;
 import com.university.room.reservation.ai.context.AiConversationContext;
 import com.university.room.reservation.ai.request.RoomSearchRequest;
 import com.university.room.reservation.ai.service.AiToolCallLogService;
+import com.university.room.reservation.ai.service.MeetingDraftService;
 import com.university.room.reservation.ai.service.RoomRecommendationCoordinator;
-import com.university.room.reservation.ai.store.PendingMeetingReservationStore;
-import com.university.room.reservation.constants.MessageProperties;
-import com.university.room.reservation.dto.ReservationDTO;
 import com.university.room.reservation.dto.RoomDTO;
-import com.university.room.reservation.exception.ResourceNotFoundException;
 import com.university.room.reservation.exception.ValidationException;
-import com.university.room.reservation.model.enums.ReservationPurpose;
-import com.university.room.reservation.request.ReservationRequest;
-import com.university.room.reservation.service.ReservationService;
 import com.university.room.reservation.service.RoomService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.tool.annotation.Tool;
@@ -25,10 +19,6 @@ import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Component;
 
-import java.time.LocalDateTime;
-import java.time.OffsetDateTime;
-import java.time.ZonedDateTime;
-import java.time.format.DateTimeParseException;
 import java.util.List;
 
 @Component
@@ -37,8 +27,7 @@ public class ReservationTools {
 
     private final RoomService roomService;
     private final MessageSource messageSource;
-    private final PendingMeetingReservationStore pendingMeetingReservationStore;
-    private final ReservationService reservationService;
+    private final MeetingDraftService meetingDraftService;
     private final RoomRecommendationCoordinator roomRecommendationCoordinator;
     private final AiToolCallLogService aiToolCallLogService;
     private final AiConversationContext aiConversationContext;
@@ -111,119 +100,17 @@ public class ReservationTools {
 
     @Tool(description = """
           Prepares a meeting reservation draft after the user selected a room.
-          This tool does not create the reservation in the database.
-          Use it only after the user selected a specific room and the reservation details are known.
-          If a draft already exists for the same conversationId, this tool replaces it.
-          Use it again when the user corrects draft details before confirmation.
-          After this tool is called, ask the user for explicit confirmation.
+          Use it again when details change. Each draft has its own ID and must be reviewed
+          and confirmed through the application API before a reservation is created.
           """)
-    public PendingMeetingReservation prepareMeetingDraft(PendingMeetingReservation draft) {
+    public MeetingDraft prepareMeetingDraft(PendingMeetingReservation draft) {
         String conversationId = resolveConversationId();
         draft.setConversationId(conversationId);
-
-        pendingMeetingReservationStore.save(draft);
-        logToolCall(
-                conversationId,
-                resolveUserId(),
-                "prepareMeetingDraft",
-                draft,
-                draft,
-                true,
-                null
-        );
-        return draft;
-    }
-
-    @Tool(description = """
-          Creates a meeting room reservation from a previously prepared draft.
-          Use this tool only when the user explicitly confirms the draft.
-          Requires the internal conversationId for the current conversation.
-          """)
-    public ConfirmMeetingReservationResponse confirmMeetingDraft(String conversationId) {
-        String resolvedConversationId = resolveConversationId();
         Long userId = resolveUserId();
-
-        try {
-            ConfirmMeetingReservationResponse response = pendingMeetingReservationStore.findByConversationId(resolvedConversationId)
-                    .map(this::createPendingMeetingReservation)
-                    .orElseGet(() -> ConfirmMeetingReservationResponse.builder()
-                            .success(false)
-                            .errorMessage(getMessage(MessageProperties.AI_PENDING_MEETING_RESERVATION_NOT_FOUND))
-                            .build());
-
-            logToolCall(
-                    resolvedConversationId,
-                    userId,
-                    "confirmMeetingDraft",
-                    resolvedConversationId,
-                    response,
-                    response.isSuccess(),
-                    response.getErrorMessage()
-            );
-
-            return response;
-        } catch (RuntimeException e) {
-            logToolCall(resolvedConversationId, userId, "confirmMeetingDraft", resolvedConversationId, null, false, e.getMessage());
-            throw e;
-        }
-    }
-
-    private ConfirmMeetingReservationResponse createPendingMeetingReservation(PendingMeetingReservation pendingMeetingReservation) {
-        Long userId = aiConversationContext.getUserId()
-                .orElse(null);
-
-        if (userId == null) {
-            return ConfirmMeetingReservationResponse.builder()
-                    .success(false)
-                    .errorMessage(getMessage(MessageProperties.AI_CONVERSATION_USER_NOT_FOUND))
-                    .build();
-        }
-
-        ReservationRequest request = getReservationRequest(pendingMeetingReservation, userId);
-
-        try {
-            ReservationDTO reservation = reservationService.createReservation(request);
-            pendingMeetingReservationStore.remove(pendingMeetingReservation.getConversationId());
-
-            return ConfirmMeetingReservationResponse.builder()
-                    .success(true)
-                    .reservation(reservation)
-                    .build();
-        } catch (ValidationException e) {
-            return ConfirmMeetingReservationResponse.builder()
-                    .success(false)
-                    .errorMessage(getMessage(e.getMessageKey(), e.getParams()))
-                    .build();
-        } catch (ResourceNotFoundException e) {
-            return ConfirmMeetingReservationResponse.builder()
-                    .success(false)
-                    .errorMessage(getMessage(e.getMessageKey()))
-                    .build();
-        }
-    }
-
-    private static ReservationRequest getReservationRequest(PendingMeetingReservation pendingMeetingReservation, Long userId) {
-        ReservationRequest request = new ReservationRequest();
-        request.setUserId(userId);
-        request.setRoomId(pendingMeetingReservation.getRoomId());
-        request.setStartTime(parseLocalDateTime(pendingMeetingReservation.getStartTime()));
-        request.setEndTime(parseLocalDateTime(pendingMeetingReservation.getEndTime()));
-        request.setReservationPurpose(ReservationPurpose.MEETING.getValue());
-        request.setMeetingName(pendingMeetingReservation.getMeetingName());
-        request.setMeetingDescription(pendingMeetingReservation.getMeetingDescription());
-        return request;
-    }
-
-    private static LocalDateTime parseLocalDateTime(String value) {
-        try {
-            return LocalDateTime.parse(value);
-        } catch (DateTimeParseException ignored) {
-            try {
-                return OffsetDateTime.parse(value).toLocalDateTime();
-            } catch (DateTimeParseException ignoredAgain) {
-                return ZonedDateTime.parse(value).toLocalDateTime();
-            }
-        }
+        MeetingDraft prepared = meetingDraftService.prepare(conversationId, userId, draft);
+        aiConversationContext.setPreparedDraftId(prepared.draftId());
+        logToolCall(conversationId, userId, "prepareMeetingDraft", draft, prepared, true, null);
+        return prepared;
     }
 
     private String getMessage(String messageKey, Object... params) {

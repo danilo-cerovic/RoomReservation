@@ -8,6 +8,7 @@ import com.university.room.reservation.ai.enums.CapacityPreference;
 import com.university.room.reservation.ai.enums.ComputerRequirement;
 import com.university.room.reservation.ai.request.AiChatRequest;
 import com.university.room.reservation.ai.service.AiChatService;
+import com.university.room.reservation.ai.service.MeetingDraftService;
 import com.university.room.reservation.ai.service.AiEvalService;
 import com.university.room.reservation.model.AiToolCallLog;
 import com.university.room.reservation.model.MeetingReservation;
@@ -38,9 +39,9 @@ public class AiEvalServiceImpl implements AiEvalService {
     private static final ZoneId APPLICATION_TIME_ZONE = ZoneId.of("Europe/Belgrade");
     private static final String FIND_AVAILABLE_ROOMS_TOOL = "findAvailableRooms";
     private static final String PREPARE_MEETING_RESERVATION_TOOL = "prepareMeetingDraft";
-    private static final String CONFIRM_MEETING_RESERVATION_TOOL = "confirmMeetingDraft";
 
     private final AiChatService aiChatService;
+    private final MeetingDraftService meetingDraftService;
     private final AiToolCallLogRepository aiToolCallLogRepository;
     private final ObjectMapper objectMapper;
     private final ReservationRepository reservationRepository;
@@ -411,17 +412,15 @@ public class AiEvalServiceImpl implements AiEvalService {
         );
         sendMessage(conversationId, "Izaberi preporucenu sobu.", username);
         sendMessage(conversationId, "Nije PI planiranje nego Sprint planiranje.", username);
-        sendMessage(conversationId, "Potvrdi rezervaciju.", username);
 
         List<AiToolCallLog> logs = aiToolCallLogRepository.findByConversationIdOrderByCreatedAtAsc(conversationId);
         List<String> failures = new ArrayList<>();
 
         assertToolCallExists(logs, FIND_AVAILABLE_ROOMS_TOOL, failures);
         assertToolCallExists(logs, PREPARE_MEETING_RESERVATION_TOOL, failures);
-        assertToolCallExists(logs, CONFIRM_MEETING_RESERVATION_TOOL, failures);
-        assertToolOrder(logs, failures, FIND_AVAILABLE_ROOMS_TOOL, PREPARE_MEETING_RESERVATION_TOOL, CONFIRM_MEETING_RESERVATION_TOOL);
+        assertToolOrder(logs, failures, FIND_AVAILABLE_ROOMS_TOOL, PREPARE_MEETING_RESERVATION_TOOL);
         assertPreparedMeetingName(logs, "Sprint planiranje", failures);
-        assertConfirmedMeetingName(logs, "Sprint planiranje", failures);
+        confirmLatestDraft(logs, username, "Sprint planiranje", failures);
 
         return result(scenarioId, scenarioName, conversationId, failures);
     }
@@ -510,32 +509,32 @@ public class AiEvalServiceImpl implements AiEvalService {
         }
     }
 
-    private void assertConfirmedMeetingName(List<AiToolCallLog> logs, String expectedMeetingName, List<String> failures) {
-        Optional<AiToolCallLog> confirmLog = logs.stream()
-                .filter(log -> CONFIRM_MEETING_RESERVATION_TOOL.equals(log.getToolName()))
+    private void confirmLatestDraft(List<AiToolCallLog> logs, String username, String expectedMeetingName,
+                                    List<String> failures) {
+        Optional<AiToolCallLog> draftLog = logs.stream()
+                .filter(log -> PREPARE_MEETING_RESERVATION_TOOL.equals(log.getToolName()))
                 .reduce((first, second) -> second);
-
-        if (confirmLog.isEmpty()) {
+        if (draftLog.isEmpty()) {
             return;
         }
-
-        if (!jsonPathEquals(confirmLog.get().getToolOutput(), "success", true)) {
-            failures.add("Expected confirmMeetingDraft output success to be true.");
+        if (!jsonPathEquals(draftLog.get().getToolOutput(), "meetingName", expectedMeetingName)) {
+            failures.add("Latest draft does not contain the corrected meeting name.");
+            return;
         }
-
-        if (!jsonPathEquals(confirmLog.get().getToolOutput(), "reservation.meetingName", expectedMeetingName)) {
-            failures.add("Expected confirmed reservation meetingName " + expectedMeetingName + ".");
+        try {
+            UUID draftId = UUID.fromString(jsonPath(draftLog.get().getToolOutput(), "draftId").asText());
+            var reservation = meetingDraftService.confirm(draftId, username);
+            if (!expectedMeetingName.equals(reservation.getMeetingName())) {
+                failures.add("Expected confirmed reservation meetingName " + expectedMeetingName + ".");
+            }
+        } catch (RuntimeException exception) {
+            failures.add("Draft confirmation failed: " + exception.getMessage());
         }
     }
 
     private boolean jsonPathEquals(String json, String path, String expectedValue) {
         JsonNode node = jsonPath(json, path);
         return node != null && expectedValue.equals(node.asText());
-    }
-
-    private boolean jsonPathEquals(String json, String path, boolean expectedValue) {
-        JsonNode node = jsonPath(json, path);
-        return node != null && node.asBoolean() == expectedValue;
     }
 
     private JsonNode jsonPath(String json, String path) {

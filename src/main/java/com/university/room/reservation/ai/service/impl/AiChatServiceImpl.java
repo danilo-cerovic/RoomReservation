@@ -2,6 +2,7 @@ package com.university.room.reservation.ai.service.impl;
 
 import com.university.room.reservation.ai.agent.ReservationAgent;
 import com.university.room.reservation.ai.context.AiConversationContext;
+import com.university.room.reservation.ai.dto.AiChatResponse;
 import com.university.room.reservation.ai.knowledge.KnowledgeMode;
 import com.university.room.reservation.ai.request.AiChatRequest;
 import com.university.room.reservation.ai.service.AiChatService;
@@ -25,7 +26,7 @@ public class AiChatServiceImpl implements AiChatService {
     private final AiConversationRepository conversationRepository;
 
     @Override
-    public String chat(AiChatRequest request, String username) {
+    public AiChatResponse chat(AiChatRequest request, String username) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new ResourceNotFoundException(MessageProperties.USER_NOT_FOUND));
 
@@ -41,10 +42,11 @@ public class AiChatServiceImpl implements AiChatService {
 
         try {
             aiConversationContext.set(ownedConversationId, user.getId());
-            if (request.getKnowledgeMode() != null && request.getKnowledgeMode() != KnowledgeMode.NONE) {
-                return reservationAgent.chat(ownedConversationId, request.getMessage(), request.getKnowledgeMode());
-            }
-            return reservationAgent.chat(ownedConversationId, request.getMessage());
+            String answer = request.getKnowledgeMode() == null || request.getKnowledgeMode() == KnowledgeMode.NONE
+                    ? reservationAgent.chat(ownedConversationId, request.getMessage())
+                    : reservationAgent.chat(ownedConversationId, request.getMessage(), request.getKnowledgeMode());
+            var draft = aiConversationContext.getPreparedDraftId().map(AiChatResponse.Draft::new).orElse(null);
+            return new AiChatResponse(answer, draft);
         } finally {
             aiConversationContext.clear();
         }

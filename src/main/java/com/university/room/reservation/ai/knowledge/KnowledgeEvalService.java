@@ -31,7 +31,7 @@ public class KnowledgeEvalService {
                             RECOMMENDATION_GUIDE + "Vrsta sale i računari"),
                     "Chat može da pronađe salu sa bar 20 mesta i računara. Ispit se kreira preko POST /api/reservations sa namenom EXAM."),
             new Scenario("pending-occupancy",
-                    "Potvrdio sam sastanak u chatu, ali ga administrator još nije odobrio. Da li neko drugi u međuvremenu može da pronađe tu salu kao slobodnu za isti termin?",
+                    "Potvrdio sam predlog preko API-ja, ali administrator još nije odobrio rezervaciju. Da li neko drugi može da pronađe tu salu kao slobodnu za isti termin?",
                     List.of(CHAT_GUIDE + "Potvrda i odobrenje"),
                     "Uspešno upisana rezervacija dobija PENDING i blokira termin. Predlog pre potvrde ne blokira termin."),
             new Scenario("approved-occupancy",

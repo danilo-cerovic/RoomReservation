@@ -37,7 +37,9 @@ Termin od 10:15 do 10:45 ispunjava pravilo o trajanju i granicama termina. Inter
 | Sastanak | Naziv i opis sastanka |
 | Događaj | Naziv i opis događaja |
 
-Pored podataka za izabranu vrstu, pri kreiranju se navode sala i termin. AI chat može da pripremi i kreira rezervaciju sastanka. Za nastavu, ispit i događaj pošaljite zahtev na `POST /api/reservations` i navedite namenu u polju `reservationPurpose`.
+Pored podataka za izabranu vrstu, pri kreiranju se navode sala i termin.
+
+Rezervaciju kreirate preko `POST /api/reservations` uz odgovarajuću namenu u polju `reservationPurpose`.
 
 ## Šta znače statusi rezervacije
 

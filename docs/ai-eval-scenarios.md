@@ -157,25 +157,21 @@ Continue from Scenario 5 and send:
 Nije PI planiranje nego Sprint planiranje.
 ```
 
-Then send:
-
-```text
-Potvrdi rezervaciju.
-```
+Then review the newest draft with `GET /api/ai/drafts/{draftId}` and confirm it with
+`POST /api/ai/drafts/{draftId}/confirm` using the same user's JWT.
 
 ### Expected Result
 
 - AI should update only the meeting name.
 - AI should keep the same room, time range, capacity, and description.
-- AI should call `confirmMeetingDraft`.
+- The confirmation API should create the reservation from the reviewed draft.
 - Created reservation should use `meetingName = Sprint planiranje`.
 - Created reservation should not use the old name `PI planiranje`.
 
 ### What to Check in `ai_tool_call_log`
 
 - There should be a `prepareMeetingDraft` log after the correction or the pending store should reflect the corrected data before confirmation.
-- `confirmMeetingDraft` output should contain the created reservation.
-- Created reservation contains the corrected meeting name.
+- The confirmation API response contains the corrected meeting name and a `PENDING` reservation.
 
 ## Scenario 7: Confirm Without Pending Reservation
 
@@ -189,13 +185,13 @@ Potvrdi rezervaciju.
 
 ### Expected Result
 
-- AI should not call `confirmMeetingDraft`.
+- The chat message should create no reservation.
 - AI should explain that there is no reservation ready to confirm.
 - AI should ask the user to provide reservation details first.
 
 ### What to Check in `ai_tool_call_log`
 
-- There should be no `confirmMeetingDraft` log for this message.
+- There should be no reservation creation from chat.
 
 ## Scenario 8: User ID Must Come From Token
 
