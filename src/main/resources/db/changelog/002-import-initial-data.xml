@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <changeSet id="02-data-import" author="danilo.cerovic">
+        <sql>
+            INSERT INTO room (name, room_type, capacity)
+            VALUES ('Room 1', 'CLASSROOM', 60);
+
+            INSERT INTO room (name, room_type, capacity)
+            VALUES ('Room 2', 'CLASSROOM', 50);
+
+            INSERT INTO room (name, room_type, capacity)
+            VALUES ('Room 3', 'CLASSROOM', 40);
+
+            INSERT INTO room (name, room_type, capacity, number_of_computers)
+            VALUES ('Computer Room 1', 'COMPUTER_ROOM', 60, 30);
+
+            INSERT INTO room (name, room_type, capacity, number_of_computers)
+            VALUES ('Computer Room 1', 'COMPUTER_ROOM', 50, 25);
+
+            INSERT INTO room (name, room_type, capacity)
+            VALUES ('Room 3', 'AMPHITHEATER', 200);
+
+
+            INSERT INTO user (username, password, role)
+            VALUES ('Pera', '$2a$10$zVP/rk0Q0oTtC4tf.N2D4OpEy.5mcsZQPuMPVLuYQMpoFMTPGLgJG', 'USER');
+
+            INSERT INTO user (username, password, role)
+            VALUES ('Mika', '$2a$10$CeBfIcDGpYCqXboomdLXIer6X04afiu1IkhQ2nzjR7XmBbZu8nEVi', 'ADMIN');
+
+
+            INSERT INTO employee (first_name, last_name, personal_id, email, title, department, user_id)
+            VALUES ('Nikola', 'Nikolic', '23456', 'nikola.nikolic@gmail.com', 'Professor', 'IT', 1);
+
+            INSERT INTO employee (first_name, last_name, personal_id, email, title, department, user_id)
+            VALUES ('Marko', 'Markovic', '12345', 'marko.markovic@gmail.com', 'Assistant', 'IT', 2);
+        </sql>
+    </changeSet>
+</databaseChangeLog>

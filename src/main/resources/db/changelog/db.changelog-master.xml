@@ -5,6 +5,10 @@
         xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
         http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
 
-    <include file="db/changelog/changeset-1.xml"/>
-    <include file="db/changelog/changeset-2.xml"/>
+    <include file="db/changelog/001-create-reservation-tables.xml"/>
+    <include file="db/changelog/002-import-initial-data.xml"/>
+    <include file="db/changelog/003-create-employee-import-tables.xml"/>
+    <include file="db/changelog/004-create-ai-tool-call-log-table.xml"/>
+    <include file="db/changelog/005-create-ai-conversation-tables.xml"/>
+    <include file="db/changelog/006-create-ai-meeting-draft-table.xml"/>
 </databaseChangeLog>
