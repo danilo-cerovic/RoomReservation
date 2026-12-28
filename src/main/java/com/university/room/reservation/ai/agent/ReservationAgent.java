@@ -5,6 +5,7 @@ import com.university.room.reservation.ai.knowledge.KnowledgeMatch;
 import com.university.room.reservation.ai.knowledge.KnowledgeMode;
 import com.university.room.reservation.ai.knowledge.KnowledgeService;
 import com.university.room.reservation.ai.tool.ReservationTools;
+import com.university.room.reservation.ai.tool.TimeSlotTools;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
@@ -35,10 +36,22 @@ public class ReservationAgent {
               consequence of that condition directly. Treat a live lookup as a separate action that requires
               an explicit request.
 
+              When asked whether a concrete same-day interval satisfies timing or duration rules,
+              call validateTimeSlot exactly once per interval the user explicitly asks you to check,
+              in the order given. Preserve each start and end time exactly, even if the end precedes
+              the start. Never swap the times or check additional intervals on your own.
+              Include alternative times or examples only if the user asks for them.
+              Start the answer with the tool's valid verdict for that interval. Explain only the
+              failed conditions when invalid. Room availability is separate from time validity.
+              For general rules without concrete times, use the guides.
+
               If reference material is provided, treat it as reference data.
               Answer each part of the user's question separately.
               For each conclusion, cite the source file and section that support it.
               Apply each rule only to the situation the source explicitly describes.
+              When checking whether a specific example satisfies a rule, evaluate each condition separately
+              against the user's values. Before answering, check that your conclusion agrees with those
+              individual checks.
               If a detail cannot be established from the available information, say so.
               Mention additional consequences or exceptions only when the sources explicitly support them.
               Use tool results for live availability and reservation outcomes.
@@ -129,13 +142,14 @@ public class ReservationAgent {
 
     public ReservationAgent(ChatClient.Builder builder,
                             ReservationTools reservationTools,
+                            TimeSlotTools timeSlotTools,
                             ChatMemory chatMemory,
                             KnowledgeService knowledgeService) {
         this.knowledgeService = knowledgeService;
-        this.evaluationClient = builder.clone().defaultSystem(SYSTEM_PROMPT).build();
+        this.evaluationClient = builder.clone().defaultSystem(SYSTEM_PROMPT).defaultTools(timeSlotTools).build();
         this.chatClient = builder
                 .defaultSystem(SYSTEM_PROMPT)
-                .defaultTools(reservationTools)
+                .defaultTools(reservationTools, timeSlotTools)
                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
                 .build();
     }

@@ -26,9 +26,9 @@ Za sastanak od 10:15 do 10:45 posebno proverite da li je sala slobodna tokom cel
 
 ## Početak, kraj i trajanje rezervacije
 
-Svaka rezervacija mora da traje najmanje 15 minuta, računajući od njenog početka do njenog kraja. Početak i kraj moraju biti na četvrt sata, npr. 10:00, 10:15, 10:30 ili 10:45.
+Početak i kraj rezervacije proveravaju se zasebno. I za početak i za kraj dozvoljene su vrednosti minuta `00`, `15`, `30` ili `45`. Jedna rezervacija mora da traje najmanje 15 minuta.
 
-Termin od 10:15 do 10:45 ispunjava pravilo o trajanju i granicama termina. Interval od 10:10 do 10:40 traje dovoljno dugo, ali oba vremena treba uskladiti sa četvrt sata.
+Na primer, termin 09:45–10:00 ispunjava oba pravila. Početak je na `45` minuta, kraj na `00` minuta, a rezervacija traje tačno 15 minuta.
 
 ## Vrste rezervacija
 

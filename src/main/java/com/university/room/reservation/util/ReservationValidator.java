@@ -7,7 +7,7 @@ import lombok.experimental.UtilityClass;
 import org.apache.commons.lang3.StringUtils;
 
 import java.time.Duration;
-import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 @UtilityClass
 public class ReservationValidator {
@@ -59,16 +59,33 @@ public class ReservationValidator {
     public static void validateReservationDuration(ReservationRequest request) {
         long durationInMinutes = Duration.between(request.getStartTime(), request.getEndTime()).toMinutes();
 
-        if (durationInMinutes < RESERVATION_SLOT_MINUTES) {
+        var check = checkTimeSlot(request.getStartTime().toLocalTime(), request.getEndTime().toLocalTime(), durationInMinutes);
+        if (!check.meetsMinimumDuration()) {
             throw new ValidationException(MessageProperties.RESERVATION_DURATION_TIME_INVALID);
         }
 
-        if (!isOnReservationSlot(request.getStartTime()) || !isOnReservationSlot(request.getEndTime())) {
+        if (!check.startAligned() || !check.endAligned()) {
             throw new ValidationException(MessageProperties.RESERVATION_TIME_SLOT_INVALID, RESERVATION_SLOT_MINUTES);
         }
     }
 
-    private static boolean isOnReservationSlot(LocalDateTime dateTime) {
+    public static TimeSlotCheck checkSameDaySlot(LocalTime start, LocalTime end) {
+        return checkTimeSlot(start, end, Duration.between(start, end).toMinutes());
+    }
+
+    private static TimeSlotCheck checkTimeSlot(LocalTime start, LocalTime end, long durationMinutes) {
+        return new TimeSlotCheck(durationMinutes, isOnReservationSlot(start), isOnReservationSlot(end),
+                durationMinutes >= RESERVATION_SLOT_MINUTES);
+    }
+
+    public record TimeSlotCheck(long durationMinutes, boolean startAligned, boolean endAligned,
+                                boolean meetsMinimumDuration) {
+        public boolean isValid() {
+            return startAligned && endAligned && meetsMinimumDuration;
+        }
+    }
+
+    private static boolean isOnReservationSlot(LocalTime dateTime) {
         return dateTime.getMinute() % RESERVATION_SLOT_MINUTES == 0
                 && dateTime.getSecond() == 0
                 && dateTime.getNano() == 0;
