@@ -26,9 +26,9 @@ Asistent zatim prikazuje pripremljenu rezervaciju za pregled. Proverite salu, da
 
 ## Ispravka pre potvrde
 
-Ako je prikazan pogrešan naziv, možete odgovoriti „Promeni naziv sastanka u Pregled sprinta“. Ispravkom naziva zadržavaju se ostali podaci koji su već dogovoreni.
+Ako želite da promenite samo naslov sastanka, u istom razgovoru napišite „Promeni naziv sastanka u Pregled sprinta“. Ostali dogovoreni podaci ostaju sačuvani i ne morate ponovo da ih unosite.
 
-Pročitajte novi pregled pre nego što potvrdite. Ovaj korak služi za promene pripremljenog zahteva u istom razgovoru.
+Svaka ispravka pre potvrde stvara novi predlog sa novim identifikatorom. Pregledajte ispravljeni predlog i za potvrdu koristite poslednji `draft.id` koji je chat vratio nakon izmene. ID iz prvog odgovora odnosi se na prvobitni predlog.
 
 ## Potvrda i odobrenje
 
