@@ -25,13 +25,21 @@ class KnowledgeEvalServiceTest {
         AiTokenUsage embedding = new AiTokenUsage(18, 0, 18);
         AiTokenUsage fullContextChat = new AiTokenUsage(5000, 40, 5040);
         when(agent.evaluateKnowledge(anyString(), anyString(), eq(KnowledgeMode.RAG)))
-                .thenReturn(new ReservationAgent.KnowledgeAnswer("RAG", List.of(), ragChat, embedding));
+                .thenReturn(new ReservationAgent.KnowledgeAnswer("RAG", List.of(), ragChat, embedding, List.of()));
         when(agent.evaluateKnowledge(anyString(), anyString(), eq(KnowledgeMode.FULL_CONTEXT)))
-                .thenReturn(new ReservationAgent.KnowledgeAnswer("Full context", List.of(overlap), fullContextChat, null));
+                .thenReturn(new ReservationAgent.KnowledgeAnswer("Full context", List.of(overlap), fullContextChat, null, List.of()));
 
         var report = new KnowledgeEvalService(agent).run();
 
-        assertThat(report.scenarios()).hasSize(9);
+        assertThat(report.scenarios()).hasSize(20);
+        assertThat(report.scenarios()).extracting(KnowledgeEvalService.ScenarioResult::id).doesNotHaveDuplicates();
+        var sources = new KnowledgeDocuments(".").load().stream().map(KnowledgeChunk::sourceLabel).toList();
+        assertThat(report.scenarios()).allSatisfy(scenario -> {
+            assertThat(sources).containsAll(scenario.expectedSources());
+            assertThat(scenario.fullContext().diagnostics()).isNull();
+            assertThat(scenario.rag().diagnostics().expectedSources()).hasSize(scenario.expectedSources().size())
+                    .allSatisfy(source -> assertThat(source.expectedSourceRank()).isNull());
+        });
         assertThat(report.scenarios()).filteredOn(scenario -> scenario.id().equals("touching-reservations"))
                 .singleElement().satisfies(scenario -> {
                     assertThat(scenario.rag().missingExpectedSources()).containsExactly(overlap);
@@ -43,8 +51,37 @@ class KnowledgeEvalServiceTest {
                 });
         ArgumentCaptor<String> ragQuestions = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> fullContextQuestions = ArgumentCaptor.forClass(String.class);
-        verify(agent, times(9)).evaluateKnowledge(anyString(), ragQuestions.capture(), eq(KnowledgeMode.RAG));
-        verify(agent, times(9)).evaluateKnowledge(anyString(), fullContextQuestions.capture(), eq(KnowledgeMode.FULL_CONTEXT));
+        verify(agent, times(report.scenarios().size())).evaluateKnowledge(anyString(), ragQuestions.capture(), eq(KnowledgeMode.RAG));
+        verify(agent, times(report.scenarios().size())).evaluateKnowledge(anyString(), fullContextQuestions.capture(), eq(KnowledgeMode.FULL_CONTEXT));
         assertThat(ragQuestions.getAllValues()).containsExactlyElementsOf(fullContextQuestions.getAllValues());
+    }
+
+    @Test
+    void reportsSixthSourceWithoutIncludingItInTheFiveSectionsSentToTheModel() {
+        var index = mock(KnowledgeIndex.class);
+        var embeddings = mock(org.springframework.ai.embedding.EmbeddingModel.class);
+        float[] vector = {1f};
+        when(embeddings.embedForResponse(List.of("question"))).thenReturn(new org.springframework.ai.embedding.EmbeddingResponse(
+                List.of(new org.springframework.ai.embedding.Embedding(vector, 0))));
+        var matches = java.util.stream.IntStream.rangeClosed(1, 6)
+                .mapToObj(i -> new KnowledgeMatch(new KnowledgeChunk("korisnicki-prirucnik.md", i,
+                        i == 6 ? "Preklapanje termina" : "Heading " + i, "Content " + i), 1.0 - i * 0.1))
+                .toList();
+        when(index.search(vector, 20)).thenReturn(matches);
+        var service = new KnowledgeService(mock(KnowledgeDocuments.class), index, embeddings, 5);
+        var context = service.evaluationContext(KnowledgeMode.RAG, "question", "eval");
+        assertThat(context.sources()).hasSize(5);
+        assertThat(context.text()).doesNotContain("Content 6");
+        var agent = mock(ReservationAgent.class);
+        when(agent.evaluateKnowledge(anyString(), anyString(), eq(KnowledgeMode.RAG)))
+                .thenReturn(new ReservationAgent.KnowledgeAnswer("RAG", context.sources(), null, null, context.rankedMatches()));
+        when(agent.evaluateKnowledge(anyString(), anyString(), eq(KnowledgeMode.FULL_CONTEXT)))
+                .thenReturn(new ReservationAgent.KnowledgeAnswer("Full", List.of(), null, null, List.of()));
+        var report = new KnowledgeEvalService(agent).run();
+        var rag = report.scenarios().stream().filter(s -> s.id().equals("touching-reservations"))
+                .findFirst().orElseThrow().rag();
+        assertThat(rag.missingExpectedSources()).containsExactly(matches.get(5).chunk().sourceLabel());
+        assertThat(rag.diagnostics().expectedSources()).containsExactly(
+                new KnowledgeEvalService.SourceRank(matches.get(5).chunk().sourceLabel(), 6, matches.get(5).similarity()));
     }
 }

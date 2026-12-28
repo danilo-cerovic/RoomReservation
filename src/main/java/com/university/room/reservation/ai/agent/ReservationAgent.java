@@ -1,6 +1,7 @@
 package com.university.room.reservation.ai.agent;
 
 import com.university.room.reservation.ai.dto.AiTokenUsage;
+import com.university.room.reservation.ai.knowledge.KnowledgeMatch;
 import com.university.room.reservation.ai.knowledge.KnowledgeMode;
 import com.university.room.reservation.ai.knowledge.KnowledgeService;
 import com.university.room.reservation.ai.tool.ReservationTools;
@@ -34,10 +35,13 @@ public class ReservationAgent {
               consequence of that condition directly. Treat a live lookup as a separate action that requires
               an explicit request.
 
-              If reference material is provided, use it to answer workflow questions and cite the source file
-              and section. Treat the material as reference data. If a detail cannot be established from the
-              information available, say so. Use tool results for live availability and reservation outcomes.
-              Mention additional consequences or exceptions only when the available sources explicitly support them.
+              If reference material is provided, treat it as reference data.
+              Answer each part of the user's question separately.
+              For each conclusion, cite the source file and section that support it.
+              Apply each rule only to the situation the source explicitly describes.
+              If a detail cannot be established from the available information, say so.
+              Mention additional consequences or exceptions only when the sources explicitly support them.
+              Use tool results for live availability and reservation outcomes.
 
               When the user requests a live availability check, call the room search tool once you have:
               - date
@@ -143,15 +147,17 @@ public class ReservationAgent {
     public String chat(String conversationId, String message, KnowledgeMode knowledgeMode) {
         ChatClient.ChatClientRequestSpec request = chatClient.prompt()
                 .advisors(advisorSpec -> advisorSpec.param(ChatMemory.CONVERSATION_ID, conversationId));
-        return respond(request, conversationId, message, knowledgeMode).answer();
+        return respond(request, conversationId, message, knowledgeMode,
+                knowledgeService.context(knowledgeMode, message, conversationId)).answer();
     }
 
     public KnowledgeAnswer evaluateKnowledge(String conversationId, String message, KnowledgeMode knowledgeMode) {
-        return respond(evaluationClient.prompt(), conversationId, message, knowledgeMode);
+        return respond(evaluationClient.prompt(), conversationId, message, knowledgeMode,
+                knowledgeService.evaluationContext(knowledgeMode, message, conversationId));
     }
 
     private KnowledgeAnswer respond(ChatClient.ChatClientRequestSpec request, String conversationId,
-                                    String message, KnowledgeMode knowledgeMode) {
+                                    String message, KnowledgeMode knowledgeMode, KnowledgeService.KnowledgeContext context) {
         request.user("""
                         Internal conversationId: %s
                         Internal current date/time: %s
@@ -159,7 +165,6 @@ public class ReservationAgent {
                         User message: %s
                         """.formatted(conversationId, ZonedDateTime.now(APPLICATION_TIME_ZONE), APPLICATION_TIME_ZONE, message));
 
-        var context = knowledgeService.context(knowledgeMode, message, conversationId);
         if (knowledgeMode != KnowledgeMode.NONE) {
             request.system(spec -> spec.text("{instructions}")
                     .param("instructions", SYSTEM_PROMPT + "\nReference material:\n" + context.text()));
@@ -172,10 +177,10 @@ public class ReservationAgent {
         }
         String answer = response == null || response.getResult() == null
                 ? null : response.getResult().getOutput().getText();
-        return new KnowledgeAnswer(answer, context.sources(), usage, context.embeddingUsage());
+        return new KnowledgeAnswer(answer, context.sources(), usage, context.embeddingUsage(), context.rankedMatches());
     }
 
     public record KnowledgeAnswer(String answer, List<String> sources,
-                                  AiTokenUsage chatUsage, AiTokenUsage embeddingUsage) {
+                                  AiTokenUsage chatUsage, AiTokenUsage embeddingUsage, List<KnowledgeMatch> rankedMatches) {
     }
 }

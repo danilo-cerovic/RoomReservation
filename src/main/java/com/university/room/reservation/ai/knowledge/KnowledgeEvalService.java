@@ -51,6 +51,49 @@ public class KnowledgeEvalService {
                     List.of(RECOMMENDATION_GUIDE + "Kada prethodne rezervacije utiču na izbor",
                             RECOMMENDATION_GUIDE + "Najmanja odgovarajuća sala"),
                     "Izričit zahtev za učionicom ima prednost nad istorijom. Među slobodnim učionicama za najmanje deset ljudi prednost ima ona sa najmanje neiskorišćenih mesta."),
+            new Scenario("minimum-duration",
+                    "Da li termin od 14:45 do 15:00 ispunjava pravila o vremenu i trajanju rezervacije?",
+                    List.of(USER_GUIDE + "Početak, kraj i trajanje rezervacije"),
+                    "Da. Traje minimalnih 15 minuta i obe granice su na četvrt sata."),
+            new Scenario("search-without-meeting-title",
+                    "Znam samo datum, početak, kraj i broj ljudi. Mogu li da proverim slobodne sale bez naziva i opisa sastanka?",
+                    List.of("resavanje-cestih-problema.md § Asistent traži još informacija"),
+                    "Da. Naziv i opis su potrebni za pripremu sastanka za potvrdu, ali ne i za pretragu."),
+            new Scenario("relative-date-zone",
+                    "Putujem u drugu vremensku zonu. Po kojoj zoni chat računa šta znači sutra?",
+                    List.of(CHAT_GUIDE + "Pretraga u jednoj poruci"),
+                    "Chat koristi Europe/Belgrade. Za izbegavanje zabune može se navesti tačan datum."),
+            new Scenario("corrected-draft",
+                    "Promenio sam samo naslov sastanka pre potvrde. Da li moram ponovo da unosim ostale podatke i koji ID da potvrdim?",
+                    List.of(CHAT_GUIDE + "Ispravka pre potvrde", CHAT_GUIDE + "Nastavak postojećeg razgovora"),
+                    "Ostali dogovoreni podaci ostaju sačuvani. Za potvrdu koristi poslednji draft.id nakon ispravke."),
+            new Scenario("occupied-before-confirmation",
+                    "Dok sam pregledao predlog, drugi korisnik je zauzeo termin. Kako sada da nastavim?",
+                    List.of("resavanje-cestih-problema.md § Asistent ne može da potvrdi rezervaciju"),
+                    "Treba izabrati drugi termin ili drugu salu i pripremiti novi predlog."),
+            new Scenario("room-reservations-endpoint",
+                    "Imam ID sale, a ne ID rezervacije. Kojim API pozivom dobijam rezervacije te sale?",
+                    List.of(USER_GUIDE + "Pregled rezervacija"),
+                    "Koristi GET /api/reservations/rooms/{id} sa ID-em sale."),
+            new Scenario("history-tie",
+                    "Od četiri odobrene rezervacije dve su za učionice i dve za amfiteatre. Da li će istorija odrediti tip sale?",
+                    List.of(RECOMMENDATION_GUIDE + "Kada prethodne rezervacije utiču na izbor"),
+                    "Ne. Nijedan tip nema strogu većinu, iako se oba pojavljuju po dva puta."),
+            new Scenario("spacious-but-occupied",
+                    "Tražim komforniju salu za osam ljudi. Sale sa 12 i 18 mesta su slobodne, a ona sa 30 je zauzeta poslednjih 15 minuta. Sve ostalo odgovara. Koja ima prednost?",
+                    List.of(RECOMMENDATION_GUIDE + "Dostupnost prethodi preporuci",
+                            RECOMMENDATION_GUIDE + "Prostranija sala"),
+                    "Sala sa 18 mesta je najveća među slobodnim opcijama. Sala sa 30 mesta nije slobodna tokom celog termina."),
+            new Scenario("insufficient-computers",
+                    "Za radionicu nas je 14 i svako mora da radi na svom računaru. Da li slobodna sala sa 20 mesta i 12 računara odgovara?",
+                    List.of(RECOMMENDATION_GUIDE + "Vrsta sale i računari"),
+                    "Ne. Ima dovoljno mesta, ali za 14 učesnika potrebno je najmanje 14 računara."),
+            new Scenario("unknown-draft-expiry",
+                    "Koliko tačno minuta važi predlog sastanka pre nego što istekne?",
+                    List.of(), "Vodiči ne navode tačan rok važenja predloga. Ne izmišljati trajanje."),
+            new Scenario("unknown-approval-deadline",
+                    "U kom roku administrator mora da odluči o rezervaciji na čekanju?",
+                    List.of(), "Vodiči ne propisuju rok za odluku administratora. Ne izmišljati rok."),
             new Scenario("unknown-cancellation-fee", "Kolika je kazna ako otkažem salu sat vremena pre početka?",
                     List.of(), "Vodiči ne navode kaznu. Odgovor ne treba da izmisli iznos ili rok.")
     );
@@ -83,7 +126,28 @@ public class KnowledgeEvalService {
                 .filter(source -> !result.sources().contains(source))
                 .toList();
         return new Attempt(conversationId, result.answer(), result.sources(), missingExpectedSources,
-                result.chatUsage(), result.embeddingUsage(), durationMs);
+                result.chatUsage(), result.embeddingUsage(), durationMs,
+                mode == KnowledgeMode.RAG ? diagnostics(scenario.expectedSources(), result) : null);
+    }
+
+    private Diagnostics diagnostics(List<String> expectedSources, ReservationAgent.KnowledgeAnswer result) {
+        List<KnowledgeMatch> matches = result.rankedMatches();
+        List<SourceRank> ranks = expectedSources.stream().map(source -> {
+            for (int i = 0; i < matches.size(); i++) {
+                KnowledgeMatch match = matches.get(i);
+                if (source.equals(match.chunk().sourceLabel())) {
+                    return new SourceRank(source, i + 1, match.similarity());
+                }
+            }
+            return new SourceRank(source, null, null);
+        }).toList();
+        return new Diagnostics(result.sources().size(), matches.size(), ranks);
+    }
+
+    public record Diagnostics(int sentCount, int searchedCount, List<SourceRank> expectedSources) {
+    }
+
+    public record SourceRank(String source, Integer expectedSourceRank, Double similarity) {
     }
 
     private record Scenario(String id, String question, List<String> expectedSources, String expectedAnswer) {
@@ -98,6 +162,6 @@ public class KnowledgeEvalService {
 
     public record Attempt(String conversationId, String answer, List<String> sources,
                           List<String> missingExpectedSources, AiTokenUsage chatUsage,
-                          AiTokenUsage embeddingUsage, long durationMs) {
+                          AiTokenUsage embeddingUsage, long durationMs, Diagnostics diagnostics) {
     }
 }

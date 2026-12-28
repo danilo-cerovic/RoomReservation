@@ -47,10 +47,10 @@ public class KnowledgeService {
     }
 
     public List<KnowledgeMatch> search(String question) {
-        return search(question, null).matches();
+        return search(question, null, topK).matches();
     }
 
-    private SearchResult search(String question, String conversationId) {
+    private SearchResult search(String question, String conversationId, int limit) {
         if (question == null || question.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A question is required for knowledge search");
         }
@@ -69,7 +69,7 @@ public class KnowledgeService {
         float[] embedding = response.getResult().getOutput();
         List<KnowledgeMatch> matches;
         try {
-            matches = index.search(embedding, topK);
+            matches = index.search(embedding, limit);
         } catch (DataAccessException exception) {
             throw indexUnavailable(exception);
         }
@@ -79,11 +79,19 @@ public class KnowledgeService {
     }
 
     public KnowledgeContext context(KnowledgeMode mode, String question, String conversationId) {
-        SearchResult searchResult = mode == KnowledgeMode.RAG ? search(question, conversationId) : null;
+        return context(mode, question, conversationId, topK);
+    }
+
+    public KnowledgeContext evaluationContext(KnowledgeMode mode, String question, String conversationId) {
+        return context(mode, question, conversationId, Math.max(20, topK));
+    }
+
+    private KnowledgeContext context(KnowledgeMode mode, String question, String conversationId, int limit) {
+        SearchResult searchResult = mode == KnowledgeMode.RAG ? search(question, conversationId, limit) : null;
         List<KnowledgeChunk> chunks = switch (mode) {
             case NONE -> List.of();
             case FULL_CONTEXT -> documents.load();
-            case RAG -> searchResult.matches().stream().map(KnowledgeMatch::chunk).toList();
+            case RAG -> searchResult.matches().stream().limit(topK).map(KnowledgeMatch::chunk).toList();
         };
         if (mode == KnowledgeMode.RAG && chunks.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Import the knowledge guides before using RAG");
@@ -92,10 +100,12 @@ public class KnowledgeService {
                 .map(chunk -> "Source: " + chunk.sourceLabel() + "\n" + chunk.content())
                 .collect(Collectors.joining("\n\n"));
         List<String> sources = chunks.stream().map(KnowledgeChunk::sourceLabel).toList();
-        return new KnowledgeContext(text, sources, searchResult == null ? null : searchResult.usage());
+        return new KnowledgeContext(text, sources, searchResult == null ? null : searchResult.usage(),
+                searchResult == null ? List.of() : searchResult.matches());
     }
 
-    public record KnowledgeContext(String text, List<String> sources, AiTokenUsage embeddingUsage) {
+    public record KnowledgeContext(String text, List<String> sources, AiTokenUsage embeddingUsage,
+                                   List<KnowledgeMatch> rankedMatches) {
     }
 
     private record SearchResult(List<KnowledgeMatch> matches, AiTokenUsage usage) {
