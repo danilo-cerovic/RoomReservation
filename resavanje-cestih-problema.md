@@ -14,7 +14,9 @@ Ako ste dodali uslov kao što je računar za svakog učesnika, moguće je da slo
 
 ## Termin nije prihvaćen pri kreiranju rezervacije
 
-Početak i kraj treba da budu na pun sat ili na 15, 30 ili 45 minuta posle punog sata. Potrebno je najmanje 15 minuta između njih. Na primer, umesto 10:10–10:40 izaberite odgovarajući interval poput 10:15–10:45.
+Proverite trajanje jedne rezervacije i oba vremena koja ste uneli. Rezervacija mora da traje najmanje 15 minuta. I početak i kraj moraju da budu na pun sat ili na 15, 30 ili 45 minuta posle punog sata.
+
+Na primer, termin 10:10–10:40 traje 30 minuta, ali ni početak ni kraj nisu na četvrt sata. Pomeranjem na 10:15–10:45 zadržavate isto trajanje i usklađujete oba vremena sa pravilom.
 
 Kada koristite izraz „sutra“ ili „sledeći ponedeljak“, pogledajte datum koji asistent navede u pregledu. Ako ste mislili na drugi datum, navedite ga izričito i zatražite ispravku.
 

@@ -20,11 +20,13 @@ Rezervacije koje čekaju odluku (`PENDING`) i odobrene rezervacije (`APPROVED`) 
 
 ## Preklapanje termina
 
-Dva termina se ne preklapaju ako se prvi završava tačno kada drugi počinje. Na primer, 10:00–11:00 i 11:00–11:30 se ne preklapaju. Da li je sala slobodna tokom drugog termina proverava se posebno.
+Dve rezervacije iste sale mogu da se nadovežu bez pauze. Ako se prvi sastanak završava u 10:15, drugi može da počne tačno u 10:15. Ta dva termina se ne preklapaju.
+
+Za sastanak od 10:15 do 10:45 posebno proverite da li je sala slobodna tokom celog tog intervala. Neka druga rezervacija može da zauzme deo termina.
 
 ## Početak, kraj i trajanje rezervacije
 
-Rezervacija traje najmanje 15 minuta. Početak i kraj moraju biti na četvrt sata, npr. 10:00, 10:15, 10:30 ili 10:45.
+Svaka rezervacija mora da traje najmanje 15 minuta, računajući od njenog početka do njenog kraja. Početak i kraj moraju biti na četvrt sata, npr. 10:00, 10:15, 10:30 ili 10:45.
 
 Termin od 10:15 do 10:45 ispunjava pravilo o trajanju i granicama termina. Interval od 10:10 do 10:40 traje dovoljno dugo, ali oba vremena treba uskladiti sa četvrt sata.
 
