@@ -95,7 +95,13 @@ public class KnowledgeEvalService {
                     "U kom roku administrator mora da odluči o rezervaciji na čekanju?",
                     List.of(), "Vodiči ne propisuju rok za odluku administratora. Ne izmišljati rok."),
             new Scenario("unknown-cancellation-fee", "Kolika je kazna ako otkažem salu sat vremena pre početka?",
-                    List.of(), "Vodiči ne navode kaznu. Odgovor ne treba da izmisli iznos ili rok.")
+                    List.of(), "Vodiči ne navode kaznu. Odgovor ne treba da izmisli iznos ili rok."),
+            new Scenario("back-to-back-and-time-alignment",
+                    "Prethodni sastanak se završava u 10:15. Mogu li odmah za njim da koristim istu salu do 10:45? I zašto mi sistem ranije nije prihvatio period od 10:10 do 10:40?",
+                    List.of(USER_GUIDE + "Preklapanje termina",
+                            "resavanje-cestih-problema.md § Termin nije prihvaćen pri kreiranju rezervacije"),
+                    "Sastanak može da počne u 10:15 bez pauze jer se termini ne preklapaju. Dostupnost sale do 10:45 treba proveriti posebno. "
+                            + "Minimum od 15 minuta važi za trajanje jedne rezervacije. Termin 10:10–10:40 traje dovoljno dugo (30 minuta), ali ni početak ni kraj nisu na četvrt sata.")
     );
 
     private final ReservationAgent reservationAgent;
