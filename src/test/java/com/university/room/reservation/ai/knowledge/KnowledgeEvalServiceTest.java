@@ -31,11 +31,15 @@ class KnowledgeEvalServiceTest {
 
         var report = new KnowledgeEvalService(agent).run();
 
-        assertThat(report.scenarios()).hasSize(21);
+        assertThat(report.scenarios()).hasSize(22);
+        assertThat(report.scenarios()).filteredOn(scenario -> scenario.id().equals("back-to-back-and-time-alignment"))
+                .singleElement().satisfies(scenario -> {
+                    assertThat(scenario.expectedSources()).containsExactly(overlap,
+                            "resavanje-cestih-problema.md § Termin nije prihvaćen pri kreiranju rezervacije");
+                });
         assertThat(report.scenarios()).last().satisfies(scenario -> {
-            assertThat(scenario.id()).isEqualTo("back-to-back-and-time-alignment");
-            assertThat(scenario.expectedSources()).containsExactly(overlap,
-                    "resavanje-cestih-problema.md § Termin nije prihvaćen pri kreiranju rezervacije");
+            assertThat(scenario.id()).isEqualTo("declined-no-availability-guarantee");
+            assertThat(scenario.expectedSources()).containsExactly("korisnicki-prirucnik.md § Kapacitet i zauzetost sale");
         });
         assertThat(report.scenarios()).extracting(KnowledgeEvalService.ScenarioResult::id).doesNotHaveDuplicates();
         var sources = new KnowledgeDocuments(".").load().stream().map(KnowledgeChunk::sourceLabel).toList();

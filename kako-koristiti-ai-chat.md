@@ -2,9 +2,9 @@
 
 ## Šta možete da zatražite u chatu
 
-Asistent može da pretraži slobodne sale, izdvoji preporuku i vodi vas kroz pripremu rezervacije sastanka. Pretragu možete koristiti samostalno, na primer kada tek proveravate da li postoje slobodne sale.
+Asistent može da pronađe i preporuči slobodnu salu za sastanak, ispit, nastavu ili događaj. Predloge rezervacija priprema samo za sastanke.
 
-Chat priprema predloge za sastanke. Sastanak se upisuje kada potvrdite predlog preko API-ja. Za kreiranje rezervacija nastave, ispita i događaja koristite `POST /api/reservations`. Za ispit navedite `"reservationPurpose": "EXAM"`. Naknadne izmene i otkazivanje upisanih rezervacija nisu funkcije AI chata.
+Rezervaciju sastanka kreirate kada potvrdite predlog u aplikaciji. Preko chata ne možete da menjate ni otkazujete već upisane rezervacije.
 
 ## Pretraga u jednoj poruci
 
@@ -28,18 +28,19 @@ Asistent zatim prikazuje pripremljenu rezervaciju za pregled. Proverite salu, da
 
 Ako želite da promenite samo naslov sastanka, u istom razgovoru napišite „Promeni naziv sastanka u Pregled sprinta“. Ostali dogovoreni podaci ostaju sačuvani i ne morate ponovo da ih unosite.
 
-Svaka ispravka pre potvrde stvara novi predlog sa novim identifikatorom. Pregledajte ispravljeni predlog i za potvrdu koristite poslednji `draft.id` koji je chat vratio nakon izmene. ID iz prvog odgovora odnosi se na prvobitni predlog.
+Svaka ispravka stvara novi predlog. U aplikaciji pregledajte i potvrdite poslednji predlog koji ste dobili nakon izmene.
 
 ## Potvrda i odobrenje
 
-**Upisana rezervacija zauzima salu za svoj termin i dok čeka odobrenje (`PENDING`) i nakon odobrenja (`APPROVED`).** U oba slučaja drugi korisnici ne vide salu kao slobodnu za taj termin.
+Predlog sastanka možete da izmenite u razgovoru u kojem je nastao. Potvrđujete ga u aplikaciji.
 
-1. **Priprema.** Asistent prikazuje predlog za pregled. Dok čeka vašu potvrdu, predlog nema status rezervacije i ne zauzima salu.
-2. **Potvrda preko API-ja.** Kada chat sačuva predlog, odgovor sadrži njegov identifikator u polju `draft.id`. Pregledajte predlog preko `GET /api/ai/drafts/{draftId}`, pa pošaljite `POST /api/ai/drafts/{draftId}/confirm` bez tela zahteva. Ako upis uspe, API vraća rezervaciju sa statusom `PENDING`. Rezervacija zauzima salu i čeka odluku administratora.
-3. **Odobrenje administratora.** Status se menja iz `PENDING` u `APPROVED`. Sala ostaje zauzeta za isti termin.
+1. **Pregled predloga.** Dok ne potvrdite predlog, on nema status `PENDING` i ne zauzima salu. Drugi korisnik može da zauzme termin dok pregledate predlog.
+2. **Vaša potvrda u aplikaciji.** Proverite salu, termin i podatke o sastanku. Ako ste menjali predlog, potvrdite samo poslednju verziju.
+3. **Čekanje odluke administratora (`PENDING`).** Čim aplikacija uspešno upiše rezervaciju, ona dobija status `PENDING` i zauzima salu za taj termin.
+4. **Odluka administratora.** Odobrenjem se status menja iz `PENDING` u `APPROVED`, a termin ostaje zauzet. Ako administrator odbije rezervaciju (`DECLINED`), ona prestaje da blokira termin. Pre nove rezervacije proverite dostupnost sale za ceo termin jer ga druga rezervacija može zauzeti.
 
 ## Nastavak postojećeg razgovora
 
-U API-ju koristite isti `conversationId` za poruke koje pripadaju istom razgovoru. Za novi razgovor koristite novi identifikator. Razgovor može da nastavi nalog kome je dodeljen.
+Da biste nastavili razgovor, prijavite se istim nalogom i otvorite taj razgovor. Ako želite da počnete iznova, pokrenite novi razgovor.
 
-Poruke i predlozi čuvaju se u bazi. Posle restarta isti predlog može da se pregleda i potvrdi dok je važeći. Ispravka stvara novi predlog, pa pri potvrdi koristite poslednji `draft.id` koji je chat vratio.
+Aplikacija čuva poruke i predloge. I posle ponovnog pokretanja aplikacije možete da pregledate i potvrdite poslednji predlog dok je važeći.

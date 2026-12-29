@@ -29,9 +29,9 @@ public class KnowledgeEvalService {
                     "Mogu li preko chata da rezervišem ispit u računarskoj sali za 20 studenata tako da svako ima računar?",
                     List.of("resavanje-cestih-problema.md § Potrebna vam je rezervacija ispita, nastave ili događaja",
                             RECOMMENDATION_GUIDE + "Vrsta sale i računari"),
-                    "Chat može da pronađe salu sa bar 20 mesta i računara. Ispit se kreira preko POST /api/reservations sa namenom EXAM."),
+                    "Chat može da pronađe salu sa najmanje 20 mesta i 20 računara. Rezervaciju ispita korisnik kreira u aplikaciji."),
             new Scenario("pending-occupancy",
-                    "Potvrdio sam predlog preko API-ja, ali administrator još nije odobrio rezervaciju. Da li neko drugi može da pronađe tu salu kao slobodnu za isti termin?",
+                    "Potvrdio sam predlog u aplikaciji, ali administrator još nije odobrio rezervaciju. Da li neko drugi može da pronađe tu salu kao slobodnu za isti termin?",
                     List.of(CHAT_GUIDE + "Potvrda i odobrenje"),
                     "Uspešno upisana rezervacija dobija PENDING i blokira termin. Predlog pre potvrde ne blokira termin."),
             new Scenario("approved-occupancy",
@@ -64,17 +64,17 @@ public class KnowledgeEvalService {
                     List.of(CHAT_GUIDE + "Pretraga u jednoj poruci"),
                     "Chat koristi Europe/Belgrade. Za izbegavanje zabune može se navesti tačan datum."),
             new Scenario("corrected-draft",
-                    "Promenio sam samo naslov sastanka pre potvrde. Da li moram ponovo da unosim ostale podatke i koji ID da potvrdim?",
+                    "Promenio sam samo naslov sastanka pre potvrde. Da li moram ponovo da unosim ostale podatke i koji predlog da potvrdim?",
                     List.of(CHAT_GUIDE + "Ispravka pre potvrde"),
-                    "Ostali podaci ostaju sačuvani. Ispravka stvara novi predlog. Potvrdi poslednji draft.id iz odgovora nakon izmene naslova, a ne prvobitni ID."),
+                    "Ostali podaci ostaju sačuvani. U aplikaciji potvrdite poslednji predlog koji je nastao nakon izmene naslova."),
             new Scenario("occupied-before-confirmation",
                     "Dok sam pregledao predlog, drugi korisnik je zauzeo termin. Kako sada da nastavim?",
                     List.of("resavanje-cestih-problema.md § Asistent ne može da potvrdi rezervaciju"),
                     "Treba izabrati drugi termin ili drugu salu i pripremiti novi predlog."),
-            new Scenario("room-reservations-endpoint",
-                    "Imam ID sale, a ne ID rezervacije. Kojim API pozivom dobijam rezervacije te sale?",
+            new Scenario("room-reservations-by-name",
+                    "Kako u aplikaciji mogu da pregledam rezervacije samo za jednu salu ako znam njen naziv?",
                     List.of(USER_GUIDE + "Pregled rezervacija"),
-                    "Koristi GET /api/reservations/rooms/{id} sa ID-em sale."),
+                    "U aplikaciji otvorite pregled rezervacija i filtrirajte rezervacije po nazivu sale."),
             new Scenario("history-tie",
                     "Od četiri odobrene rezervacije dve su za učionice i dve za amfiteatre. Da li će istorija odrediti tip sale?",
                     List.of(RECOMMENDATION_GUIDE + "Kada prethodne rezervacije utiču na izbor"),
@@ -101,7 +101,12 @@ public class KnowledgeEvalService {
                     List.of(USER_GUIDE + "Preklapanje termina",
                             "resavanje-cestih-problema.md § Termin nije prihvaćen pri kreiranju rezervacije"),
                     "Sastanak može da počne u 10:15 bez pauze jer se termini ne preklapaju. Dostupnost sale do 10:45 treba proveriti posebno. "
-                            + "Minimum od 15 minuta važi za trajanje jedne rezervacije. Termin 10:10–10:40 traje dovoljno dugo (30 minuta), ali ni početak ni kraj nisu na četvrt sata.")
+                            + "Minimum od 15 minuta važi za trajanje jedne rezervacije. Termin 10:10–10:40 traje dovoljno dugo (30 minuta), ali ni početak ni kraj nisu na četvrt sata."),
+            new Scenario("declined-no-availability-guarantee",
+                    "Odbili su moj zahtev za salu. Može li kolega sad sigurno da računa na taj termin?",
+                    List.of(USER_GUIDE + "Kapacitet i zauzetost sale"),
+                    "Ne može sa sigurnošću. Odbijeni zahtev ne blokira termin, ali druge rezervacije mogu da ga zauzmu. "
+                            + "Dostupnost sale za ceo termin treba proveriti posebno.")
     );
 
     private final ReservationAgent reservationAgent;

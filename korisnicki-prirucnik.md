@@ -4,8 +4,6 @@
 
 Za razgovor sa asistentom prijavite se svojim nalogom. Chat preuzima identitet iz prijave. U poruci je dovoljno opisati salu ili sastanak koji vam je potreban.
 
-Ako koristite API, prijava se šalje na `POST /api/auth/login`. Dobijeni token se prosleđuje u zaglavlju `Authorization: Bearer <token>` pri pozivu chata.
-
 ## Podaci potrebni za pretragu slobodnih sala
 
 Za pretragu navedite datum, vreme početka, vreme završetka i broj učesnika. Na primer, „Koja je sala slobodna sutra od 10 do 11 za osam ljudi?“
@@ -16,13 +14,15 @@ Rezultat pretrage zavisi od rasporeda u izabranom terminu. Ako možete da pomeri
 
 Sala mora da ima bar onoliko mesta koliko ste naveli u pretrazi. Sala sa 12 mesta može da primi grupu od osam ljudi ako je slobodna u traženom intervalu.
 
-Rezervacije koje čekaju odluku (`PENDING`) i odobrene rezervacije (`APPROVED`) zauzimaju salu tokom svog termina. Odbijene rezervacije (`DECLINED`) se pri pretrazi ne računaju kao zauzeće.
+Rezervacija zauzima salu čim dobije status `PENDING`. Kada je administrator odobri (`APPROVED`), isti termin ostaje zauzet.
+
+Odbijanje zahteva za salu ne garantuje da je termin sada slobodan. Odbijeni zahtev (`DECLINED`) više ne blokira termin, ali drugi korisnik je možda već rezervisao salu za deo ili ceo termin. Pre nego što se oslonite na taj termin, proverite da li je sala slobodna tokom celog traženog intervala.
 
 ## Preklapanje termina
 
-Dve rezervacije iste sale mogu da se nadovežu bez pauze. Ako se prvi sastanak završava u 10:15, drugi može da počne tačno u 10:15. Ta dva termina se ne preklapaju.
+Ako se jedna rezervacija završava tačno kada sledeća počinje, prethodna rezervacija ne blokira novi termin. Ipak, druga rezervacija može da zauzme deo ili ceo novi termin.
 
-Za sastanak od 10:15 do 10:45 posebno proverite da li je sala slobodna tokom celog tog intervala. Neka druga rezervacija može da zauzme deo termina.
+Na primer, ako se sastanak završava u 10:15, sledeći može da počne u 10:15 bez pauze jer se termini ne preklapaju. Minimum od 15 minuta odnosi se na trajanje jedne rezervacije. Ako sledeći sastanak traje do 10:45, proverite da li je sala slobodna tokom celog intervala od 10:15 do 10:45.
 
 ## Početak, kraj i trajanje rezervacije
 
@@ -39,9 +39,7 @@ Na primer, termin 09:45–10:00 ispunjava oba pravila. Početak je na `45` minut
 | Sastanak | Naziv i opis sastanka |
 | Događaj | Naziv i opis događaja |
 
-Pored podataka za izabranu vrstu, pri kreiranju se navode sala i termin.
-
-Rezervaciju kreirate preko `POST /api/reservations` uz odgovarajuću namenu u polju `reservationPurpose`.
+U aplikaciji izaberite vrstu rezervacije, salu i termin. Zatim unesite podatke za izabranu vrstu rezervacije.
 
 ## Šta znače statusi rezervacije
 
@@ -51,10 +49,15 @@ Rezervaciju kreirate preko `POST /api/reservations` uz odgovarajuću namenu u po
 | `APPROVED` | Rezervacija je odobrena. |
 | `DECLINED` | Rezervacija je odbijena. |
 
-Nova rezervacija dobija status `PENDING`. Administrator može da je odobri ili odbije. Status se može proveriti u podacima rezervacije.
+Nova rezervacija dobija status `PENDING` i već zauzima salu za taj termin. Dok je rezervacija na čekanju, administrator odlučuje o zahtevu.
+
+- Ako je odobri, status prelazi iz `PENDING` u `APPROVED` i termin ostaje zauzet.
+- Ako je odbije, status prelazi iz `PENDING` u `DECLINED` i ta rezervacija više ne blokira termin. Druge rezervacije mogu da zauzmu deo ili ceo termin.
+
+Status možete proveriti u podacima rezervacije.
 
 ## Pregled rezervacija
 
-Ako koristite API, za pojedinačnu rezervaciju koristite `GET /api/reservations/{id}`. Za pregled rezervacija vezanih za jednu salu koristite `GET /api/reservations/rooms/{id}`, uz ID sale.
+U aplikaciji otvorite pregled rezervacija. Da biste videli rezervacije određene sale, filtrirajte ih po nazivu sale. Za detalje pojedinačne rezervacije otvorite tu rezervaciju.
 
-Opšti pregled na `GET /api/reservations` podržava filtere prema nazivu sale, vremenu, statusu i nameni rezervacije. Pretraga slobodnih sala dostupna je na `GET /api/rooms/available`.
+Rezervacije možete da filtrirate i po vremenu, statusu i nameni. Ako želite da proverite dostupnost sale za novi termin, koristite pretragu slobodnih sala.
