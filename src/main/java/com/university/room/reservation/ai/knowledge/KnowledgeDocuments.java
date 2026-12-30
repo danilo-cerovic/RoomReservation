@@ -30,18 +30,21 @@ class KnowledgeDocuments {
     }
 
     List<KnowledgeChunk> load() {
-        return FILES.stream().flatMap(file -> readSections(file).stream()).toList();
+        return FILES.stream()
+                .flatMap(file -> splitIntoChunks(file, readGuide(file)).stream())
+                .toList();
     }
 
-    private List<KnowledgeChunk> readSections(String filename) {
-        String markdown;
+    private String readGuide(String filename) {
         try {
-            markdown = Files.readString(directory.resolve(filename));
+            return Files.readString(directory.resolve(filename));
         } catch (IOException exception) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "Knowledge guide is unavailable: " + filename, exception);
         }
+    }
 
+    private List<KnowledgeChunk> splitIntoChunks(String filename, String markdown) {
         List<KnowledgeChunk> chunks = new ArrayList<>();
         var headings = SECTION.matcher(markdown);
         String heading = null;
