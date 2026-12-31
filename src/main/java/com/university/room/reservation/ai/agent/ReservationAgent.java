@@ -211,10 +211,12 @@ public class ReservationAgent {
         }
         String answer = response == null || response.getResult() == null
                 ? null : response.getResult().getOutput().getText();
-        return new KnowledgeAnswer(answer, context.sources(), usage, context.embeddingUsage(), context.rankedMatches());
+        return new KnowledgeAnswer(answer, context.sources(), usage, context.embeddingUsage(),
+                context.rankedMatches(), context.text());
     }
 
     public record KnowledgeAnswer(String answer, List<String> sources,
-                                  AiTokenUsage chatUsage, AiTokenUsage embeddingUsage, List<KnowledgeMatch> rankedMatches) {
+                                  AiTokenUsage chatUsage, AiTokenUsage embeddingUsage, List<KnowledgeMatch> rankedMatches,
+                                  String referenceMaterial) {
     }
 }

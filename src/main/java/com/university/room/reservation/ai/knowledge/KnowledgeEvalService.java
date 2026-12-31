@@ -5,9 +5,12 @@ import com.university.room.reservation.ai.dto.AiTokenUsage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import com.university.room.reservation.ai.knowledge.KnowledgeJudge.Verdict;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 
 @Service
 @RequiredArgsConstructor
@@ -110,16 +113,19 @@ public class KnowledgeEvalService {
     );
 
     private final ReservationAgent reservationAgent;
+    private final KnowledgeJudge judge;
 
-    public EvalReport run() {
+    public EvalReport run(boolean withJudge) {
         String evalRunId = "knowledge-eval-" + UUID.randomUUID();
-        List<ScenarioResult> results = SCENARIOS.stream().map(scenario -> evaluate(evalRunId, scenario)).toList();
-        return new EvalReport(evalRunId, results);
+        List<ScenarioResult> results = SCENARIOS.stream().map(scenario -> evaluate(evalRunId, scenario, withJudge)).toList();
+        var summary = new Summary(results.size(), summarize(results, ScenarioResult::rag),
+                summarize(results, ScenarioResult::fullContext));
+        return new EvalReport(evalRunId, summary, results);
     }
 
-    private ScenarioResult evaluate(String evalRunId, Scenario scenario) {
-        Attempt rag = attempt(evalRunId, scenario, KnowledgeMode.RAG);
-        Attempt fullContext = attempt(evalRunId, scenario, KnowledgeMode.FULL_CONTEXT);
+    private ScenarioResult evaluate(String evalRunId, Scenario scenario, boolean withJudge) {
+        Attempt rag = attempt(evalRunId, scenario, KnowledgeMode.RAG, withJudge);
+        Attempt fullContext = attempt(evalRunId, scenario, KnowledgeMode.FULL_CONTEXT, withJudge);
         Integer ragInput = rag.chatUsage() == null ? null : rag.chatUsage().inputTokens();
         Integer fullContextInput = fullContext.chatUsage() == null ? null : fullContext.chatUsage().inputTokens();
         Integer chatInputTokensSaved = ragInput == null || fullContextInput == null
@@ -128,7 +134,7 @@ public class KnowledgeEvalService {
                 scenario.expectedSources(), rag, fullContext, chatInputTokensSaved);
     }
 
-    private Attempt attempt(String evalRunId, Scenario scenario, KnowledgeMode mode) {
+    private Attempt attempt(String evalRunId, Scenario scenario, KnowledgeMode mode, boolean withJudge) {
         String conversationId = evalRunId + "-" + scenario.id() + "-" + mode;
         long startedAt = System.nanoTime();
         var result = reservationAgent.evaluateKnowledge(conversationId, scenario.question(), mode);
@@ -138,7 +144,9 @@ public class KnowledgeEvalService {
                 .toList();
         return new Attempt(conversationId, result.answer(), result.sources(), missingExpectedSources,
                 result.chatUsage(), result.embeddingUsage(), durationMs,
-                mode == KnowledgeMode.RAG ? diagnostics(scenario.expectedSources(), result) : null);
+                mode == KnowledgeMode.RAG ? diagnostics(scenario.expectedSources(), result) : null,
+                withJudge ? judge.evaluate(scenario.question(), scenario.expectedAnswer(),
+                        result.answer(), result.referenceMaterial()) : null);
     }
 
     private Diagnostics diagnostics(List<String> expectedSources, ReservationAgent.KnowledgeAnswer result) {
@@ -164,7 +172,49 @@ public class KnowledgeEvalService {
     private record Scenario(String id, String question, List<String> expectedSources, String expectedAnswer) {
     }
 
-    public record EvalReport(String evalRunId, List<ScenarioResult> scenarios) {
+    private ModeSummary summarize(List<ScenarioResult> results, Function<ScenarioResult, Attempt> select) {
+        int passed = 0, partial = 0, failed = 0, errors = 0;
+        int expected = 0, found = 0;
+        long durationMs = 0;
+        long judgeTokens = 0;
+        int reportedUsages = 0;
+        var reviewIds = new ArrayList<String>();
+        for (var scenario : results) {
+            Attempt attempt = select.apply(scenario);
+            durationMs += attempt.durationMs();
+            expected += scenario.expectedSources().size();
+            found += scenario.expectedSources().size() - attempt.missingExpectedSources().size();
+            var judgment = attempt.judgment();
+            if (judgment == null) {
+                continue;
+            }
+            switch (judgment.verdict()) {
+                case PASS -> passed++;
+                case PARTIAL -> partial++;
+                case FAIL -> failed++;
+                case ERROR -> errors++;
+            }
+            if (judgment.verdict() != Verdict.PASS) {
+                reviewIds.add(scenario.id());
+            }
+            if (judgment.usage() != null && judgment.usage().totalTokens() != null) {
+                judgeTokens += judgment.usage().totalTokens();
+                reportedUsages++;
+            }
+        }
+        int graded = passed + partial + failed;
+        Double passRate = graded == 0 ? null : Math.round(1000.0 * passed / graded) / 10.0;
+        return new ModeSummary(graded, passed, partial, failed, errors, passRate, reviewIds,
+                found, expected, durationMs / results.size(), reportedUsages == 0 ? null : judgeTokens);
+    }
+
+    public record Summary(int scenarioCount, ModeSummary rag, ModeSummary fullContext) {}
+
+    public record ModeSummary(int graded, int passed, int partial, int failed, int errors,
+                              Double passRatePercent, List<String> reviewIds, int foundSources,
+                              int expectedSources, long avgAnswerMs, Long reportedJudgeTokens) {}
+
+    public record EvalReport(String evalRunId, Summary summary, List<ScenarioResult> scenarios) {
     }
 
     public record ScenarioResult(String id, String question, String expectedAnswer, List<String> expectedSources,
@@ -173,6 +223,7 @@ public class KnowledgeEvalService {
 
     public record Attempt(String conversationId, String answer, List<String> sources,
                           List<String> missingExpectedSources, AiTokenUsage chatUsage,
-                          AiTokenUsage embeddingUsage, long durationMs, Diagnostics diagnostics) {
+                          AiTokenUsage embeddingUsage, long durationMs, Diagnostics diagnostics,
+                          KnowledgeJudge.Judgment judgment) {
     }
 }

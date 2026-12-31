@@ -39,11 +39,22 @@ Use an administrator token for the knowledge endpoints:
    `FULL_CONTEXT` loads all guide sections. `RAG` loads the top four matching sections by default
    (configurable with `KNOWLEDGE_TOP_K`).
 
-To compare both knowledge modes over nine fixed questions, send `POST /api/ai/evals/knowledge` with
+To compare both knowledge modes over 22 fixed questions, send `POST /api/ai/evals/knowledge` with
 an administrator token and no request body. This runs both modes with fresh prompts and booking tools
 disabled. The JSON report includes the expected answer, sources in context, missing expected sources,
 chat and embedding usage, elapsed time, and the difference in chat input tokens. A positive
-`chatInputTokensSaved` means RAG used fewer chat input tokens. Answer correctness is reviewed manually.
+`chatInputTokensSaved` means RAG used fewer chat input tokens.
+
+The report starts with `summary` for RAG and full context. Each mode lists verdict counts,
+`passRatePercent` (PASS / graded, excluding judge errors), scenario IDs for review, expected
+source coverage across scenarios, average answer latency excluding judging and reported judge tokens.
+Each attempt in `scenarios` includes a `judgment` with a Serbian reason, missing facts and
+unsupported claims. An independent call to the configured chat model evaluates the answer against
+the reference answer and the exact excerpts supplied to that attempt, without the mode label.
+PASS means complete and supported, PARTIAL means incomplete, FAIL includes unsupported claims,
+and ERROR flags a failed grading call for manual review. These model judgments are estimates.
+Judging adds up to 44 model calls. Use `POST /api/ai/evals/knowledge?judge=false` to skip them
+(null judgments and pass rates).
 The endpoint uses live OpenAI calls. Save the JSON response if you want to compare runs over time.
 
 To inspect what was stored:
